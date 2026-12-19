@@ -1,0 +1,204 @@
+{
+  "id": "bjt-common-emitter-amp",
+  "title": "BJT Common-Emitter Amplifier",
+  "category": "Transistors",
+  "difficulty": "Intermediate",
+  "tags": ["bjt", "npn", "amplifier", "biasing", "clipping", "inversion"],
+  "source": {
+    "book": "Horowitz & Hill — The Art of Electronics",
+    "chapter": "Chapter 2: Bipolar Transistors",
+    "figure": "Fig. 2.24 (Voltage-divider biased common-emitter stage)"
+  },
+  "summary": "A classic NPN common-emitter stage biased near mid-supply. A tiny AC signal at the base modulates collector current, producing a larger inverted voltage swing at the output.",
+  "takeaways": [
+    "Voltage divider R1/R2 pins the base near 2.1 V so V_E ≈ 1.4 V and V_C rests safely around 5.5 V.",
+    "Output voltage is inverted 180° relative to input: rising V_in raises I_C, which drops more voltage across R_C.",
+    "Cranking V_in too high drives Q1 into SATURATION (bottom clipped) and CUTOFF (top clipped)."
+  ],
+  "simulation": {
+    "duration": 0.003,
+    "dt": 0.00001,
+    "outputPoints": 450,
+    "initialCondition": "dc_op",
+    "defaultSpeed": 0.5,
+    "voltageRange": [-2, 12]
+  },
+  "components": [
+    {
+      "id": "vcc",
+      "type": "voltage_source",
+      "label": "Vcc",
+      "grid": { "x": 1, "y": 4, "rotation": 90 },
+      "params": { "waveform": "dc", "dc": 12 }
+    },
+    {
+      "id": "vin",
+      "type": "voltage_source",
+      "label": "Vin",
+      "grid": { "x": 3, "y": 7, "rotation": 90 },
+      "params": { "waveform": "sine", "dc": 0, "amplitude": 0.25, "frequency": 1000, "phase": 0 }
+    },
+    {
+      "id": "cin",
+      "type": "capacitor",
+      "label": "C_in",
+      "grid": { "x": 5, "y": 5, "rotation": 0 },
+      "params": { "capacitance": 0.00001 }
+    },
+    {
+      "id": "r1",
+      "type": "resistor",
+      "label": "R1",
+      "grid": { "x": 7, "y": 3, "rotation": 90 },
+      "params": { "resistance": 47000 }
+    },
+    {
+      "id": "r2",
+      "type": "resistor",
+      "label": "R2",
+      "grid": { "x": 7, "y": 7, "rotation": 90 },
+      "params": { "resistance": 10000 }
+    },
+    {
+      "id": "q1",
+      "type": "bjt",
+      "label": "Q1",
+      "grid": { "x": 9, "y": 5, "rotation": 0 },
+      "params": { "polarity": "npn", "is": 1e-14, "bf": 150, "br": 1 }
+    },
+    {
+      "id": "rc",
+      "type": "resistor",
+      "label": "R_C",
+      "grid": { "x": 10, "y": 2, "rotation": 90 },
+      "params": { "resistance": 4700 }
+    },
+    {
+      "id": "re",
+      "type": "resistor",
+      "label": "R_E",
+      "grid": { "x": 10, "y": 8, "rotation": 90 },
+      "params": { "resistance": 1000 }
+    },
+    {
+      "id": "cout",
+      "type": "capacitor",
+      "label": "C_out",
+      "grid": { "x": 12, "y": 4, "rotation": 0 },
+      "params": { "capacitance": 0.00001 }
+    },
+    {
+      "id": "rload",
+      "type": "resistor",
+      "label": "R_L",
+      "grid": { "x": 14, "y": 6, "rotation": 90 },
+      "params": { "resistance": 10000 }
+    },
+    {
+      "id": "g1",
+      "type": "ground",
+      "label": "GND",
+      "grid": { "x": 1, "y": 10, "rotation": 0 },
+      "params": {}
+    }
+  ],
+  "wires": [
+    { "id": "w_vcc_rail", "points": [[1, 3], [1, 1], [10, 1]] },
+    { "id": "w_r1_top", "points": [[7, 1], [7, 2]] },
+    { "id": "w_base_node", "points": [[6, 5], [7, 5], [8, 5]] },
+    { "id": "w_r1_r2", "points": [[7, 4], [7, 6]] },
+    { "id": "w_in_c", "points": [[3, 6], [3, 5], [4, 5]] },
+    { "id": "w_rc_c", "points": [[10, 3], [10, 4]] },
+    { "id": "w_e_re", "points": [[10, 6], [10, 7]] },
+    { "id": "w_c_cout", "points": [[10, 4], [11, 4]] },
+    { "id": "w_cout_rl", "points": [[13, 4], [14, 4], [14, 5]] },
+    { "id": "w_gnd_rail", "points": [[1, 5], [1, 9], [14, 9]] },
+    { "id": "w_vin_gnd", "points": [[3, 8], [3, 9]] },
+    { "id": "w_r2_gnd", "points": [[7, 8], [7, 9]] },
+    { "id": "w_rl_gnd", "points": [[14, 7], [14, 9]] },
+    { "id": "w_gnd_sym", "points": [[1, 9], [1, 10]] }
+  ],
+  "netLabels": [
+    { "id": "nl_vin", "name": "V_in", "x": 3, "y": 5 },
+    { "id": "nl_vb", "name": "V_b", "x": 7, "y": 5 },
+    { "id": "nl_vc", "name": "V_c", "x": 10, "y": 4 },
+    { "id": "nl_vout", "name": "V_out", "x": 14, "y": 4 }
+  ],
+  "controls": [
+    {
+      "id": "ctrl_amp",
+      "label": "Input Amplitude",
+      "componentId": "vin",
+      "param": "amplitude",
+      "kind": "slider",
+      "min": 0.05,
+      "max": 3.0,
+      "step": 0.05,
+      "scale": "linear",
+      "unit": "V"
+    },
+    {
+      "id": "ctrl_rc",
+      "label": "Collector Resistor R_C",
+      "componentId": "rc",
+      "param": "resistance",
+      "kind": "slider",
+      "min": 1000,
+      "max": 10000,
+      "step": 200,
+      "scale": "linear",
+      "unit": "Ω"
+    },
+    {
+      "id": "ctrl_re",
+      "label": "Emitter Resistor R_E",
+      "componentId": "re",
+      "param": "resistance",
+      "kind": "slider",
+      "min": 300,
+      "max": 3000,
+      "step": 100,
+      "scale": "linear",
+      "unit": "Ω"
+    }
+  ],
+  "presets": [
+    {
+      "id": "clean",
+      "label": "Clean Linear Gain",
+      "description": "0.25 V input stays comfortably inside Q1's ACTIVE region with ~3.1× inverted gain.",
+      "overrides": { "vin": { "amplitude": 0.25 }, "rc": { "resistance": 4700 }, "re": { "resistance": 1000 } }
+    },
+    {
+      "id": "high_gain",
+      "label": "Higher Gain (R_E = 470 Ω)",
+      "description": "Smaller emitter degeneration boosts voltage gain above 6×.",
+      "overrides": { "vin": { "amplitude": 0.25 }, "rc": { "resistance": 4700 }, "re": { "resistance": 470 } }
+    },
+    {
+      "id": "overdrive",
+      "label": "Overdrive Clipping",
+      "description": "2.2 V input pushes Q1 into both SATURATION and CUTOFF — watch the live region pill!",
+      "overrides": { "vin": { "amplitude": 2.2 }, "rc": { "resistance": 4700 }, "re": { "resistance": 1000 } }
+    }
+  ],
+  "events": [
+    {
+      "t": 0.00025,
+      "label": "Input Peak (+)",
+      "description": "Maximum base voltage pulls maximum I_C through R_C, driving collector voltage down to its minimum (180° inverted).",
+      "focusComponentId": "q1"
+    },
+    {
+      "t": 0.00075,
+      "label": "Input Trough (−)",
+      "description": "Lowest base voltage reduces I_C, letting R_C pull the collector voltage upward toward 12 V.",
+      "focusComponentId": "rc"
+    }
+  ],
+  "probes": [
+    { "id": "p_vin", "label": "V_in", "color": "#38bdf8", "kind": "nodeVoltage", "target": "V_in" },
+    { "id": "p_vc", "label": "V_c", "color": "#a78bfa", "kind": "nodeVoltage", "target": "V_c" },
+    { "id": "p_vout", "label": "V_out", "color": "#10b981", "kind": "nodeVoltage", "target": "V_out" }
+  ]
+}

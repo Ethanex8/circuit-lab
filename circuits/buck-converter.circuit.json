@@ -1,0 +1,184 @@
+{
+  "id": "buck-converter",
+  "title": "12 V → 5 V PWM Buck Converter",
+  "category": "Switching Converters",
+  "difficulty": "Advanced",
+  "tags": ["buck", "smps", "mosfet", "pwm", "inductor", "power-electronics"],
+  "source": {
+    "book": "Erickson & Maksimović — Fundamentals of Power Electronics",
+    "chapter": "Chapter 2: Principles of Steady-State Converter Analysis",
+    "figure": "Fig. 2.1 (DC-DC Buck Converter)"
+  },
+  "summary": "A high-side MOSFET chops 12 V DC into 50 kHz pulses. The inductor and capacitor average those pulses into smooth ~5 V DC with minimal resistive heat loss.",
+  "takeaways": [
+    "Output voltage tracks duty cycle: V_out ≈ D · V_in (minus the catch diode forward drop during off-time).",
+    "When M1 turns OFF, inductor inertia forces current up through catch diode D1 — continuous current flows smoothly!",
+    "The LC low-pass corner (~1.6 kHz) sits far below the 50 kHz switching frequency, turning square waves into tiny ripple."
+  ],
+  "simulation": {
+    "duration": 0.0012,
+    "dt": 0.000001,
+    "outputPoints": 600,
+    "initialCondition": "zero",
+    "defaultSpeed": 0.25,
+    "voltageRange": [-1, 13]
+  },
+  "components": [
+    {
+      "id": "vin",
+      "type": "voltage_source",
+      "label": "Vin",
+      "grid": { "x": 1, "y": 4, "rotation": 90 },
+      "params": { "waveform": "dc", "dc": 12 }
+    },
+    {
+      "id": "m1",
+      "type": "mosfet",
+      "label": "M1",
+      "grid": { "x": 4, "y": 3, "rotation": 270, "flip": false },
+      "params": { "polarity": "nmos", "vth": 2.0, "kp": 2.5, "lambda": 0.01 }
+    },
+    {
+      "id": "vg",
+      "type": "voltage_source",
+      "label": "PWM",
+      "grid": { "x": 4, "y": 6, "rotation": 90 },
+      "params": {
+        "waveform": "pwm",
+        "vLow": 0,
+        "vHigh": 22,
+        "delay": 0,
+        "period": 0.00002,
+        "dutyCycle": 0.45,
+        "riseTime": 2e-7,
+        "fallTime": 2e-7
+      }
+    },
+    {
+      "id": "d1",
+      "type": "diode",
+      "label": "D1",
+      "grid": { "x": 6, "y": 5, "rotation": 270 },
+      "params": { "is": 1e-7, "n": 1.05, "rs": 0.05 }
+    },
+    {
+      "id": "l1",
+      "type": "inductor",
+      "label": "L1",
+      "grid": { "x": 8, "y": 2, "rotation": 0 },
+      "params": { "inductance": 0.0002, "initialCurrent": 0, "rSeries": 0.1 }
+    },
+    {
+      "id": "c1",
+      "type": "capacitor",
+      "label": "C1",
+      "grid": { "x": 10, "y": 5, "rotation": 90 },
+      "params": { "capacitance": 0.000047, "initialVoltage": 0 }
+    },
+    {
+      "id": "rl",
+      "type": "resistor",
+      "label": "R_load",
+      "grid": { "x": 12, "y": 5, "rotation": 90 },
+      "params": { "resistance": 10 }
+    },
+    {
+      "id": "g1",
+      "type": "ground",
+      "label": "GND",
+      "grid": { "x": 1, "y": 9, "rotation": 0 },
+      "params": {}
+    }
+  ],
+  "wires": [
+    { "id": "w_vin", "points": [[1, 3], [1, 2], [3, 2]] },
+    { "id": "w_gate", "points": [[4, 4], [4, 5]] },
+    { "id": "w_sw", "points": [[5, 2], [7, 2]] },
+    { "id": "w_d_top", "points": [[6, 4], [6, 2]] },
+    { "id": "w_out", "points": [[9, 2], [12, 2]] },
+    { "id": "w_c_top", "points": [[10, 2], [10, 4]] },
+    { "id": "w_r_top", "points": [[12, 2], [12, 4]] },
+    { "id": "w_gnd", "points": [[1, 5], [1, 8], [12, 8]] },
+    { "id": "w_vg_g", "points": [[4, 7], [4, 8]] },
+    { "id": "w_d_g", "points": [[6, 6], [6, 8]] },
+    { "id": "w_c_g", "points": [[10, 6], [10, 8]] },
+    { "id": "w_r_g", "points": [[12, 6], [12, 8]] },
+    { "id": "w_gsym", "points": [[1, 8], [1, 9]] }
+  ],
+  "netLabels": [
+    { "id": "nl_vsw", "name": "V_sw", "x": 6, "y": 2 },
+    { "id": "nl_vout", "name": "V_out", "x": 12, "y": 2 }
+  ],
+  "controls": [
+    {
+      "id": "ctrl_d",
+      "label": "Duty Cycle D",
+      "componentId": "vg",
+      "param": "dutyCycle",
+      "kind": "slider",
+      "min": 0.15,
+      "max": 0.85,
+      "step": 0.05,
+      "scale": "linear",
+      "unit": ""
+    },
+    {
+      "id": "ctrl_rl",
+      "label": "Load Resistance",
+      "componentId": "rl",
+      "param": "resistance",
+      "kind": "slider",
+      "min": 5,
+      "max": 50,
+      "step": 1,
+      "scale": "linear",
+      "unit": "Ω"
+    }
+  ],
+  "presets": [
+    {
+      "id": "v5",
+      "label": "5 V Output (D = 0.45)",
+      "description": "45% duty cycle from 12 V settles cleanly around 5.1 V after initial LC overshoot.",
+      "overrides": { "vg": { "dutyCycle": 0.45 }, "rl": { "resistance": 10 } }
+    },
+    {
+      "id": "v33",
+      "label": "3.3 V Rail (D = 0.30)",
+      "description": "Shorter MOSFET on-time drops the averaged output down near 3.3 V.",
+      "overrides": { "vg": { "dutyCycle": 0.30 }, "rl": { "resistance": 10 } }
+    },
+    {
+      "id": "v9",
+      "label": "9 V High Duty (D = 0.78)",
+      "description": "Longer on-time delivers ~9 V and higher continuous load current.",
+      "overrides": { "vg": { "dutyCycle": 0.78 }, "rl": { "resistance": 10 } }
+    }
+  ],
+  "events": [
+    {
+      "t": 0.00018,
+      "label": "Inrush Peak",
+      "description": "Inductor current surges as C1 charges up through the resonant LC startup transient.",
+      "focusComponentId": "l1"
+    },
+    {
+      "t": 0.00032,
+      "label": "LC Overshoot",
+      "description": "Output capacitor peaks briefly above the target voltage before ringing settles down.",
+      "focusComponentId": "c1"
+    },
+    {
+      "t": 0.0010,
+      "label": "Steady Ripple",
+      "description": "M1 and D1 trade off 50,000 times a second while L1 keeps steady ~0.5 A current flowing into the load.",
+      "focusComponentId": "d1"
+    }
+  ],
+  "probes": [
+    { "id": "p_vsw", "label": "V_sw", "color": "#38bdf8", "kind": "nodeVoltage", "target": "V_sw" },
+    { "id": "p_vout", "label": "V_out", "color": "#10b981", "kind": "nodeVoltage", "target": "V_out" },
+    { "id": "p_il", "label": "I_L", "color": "#f59e0b", "kind": "branchCurrent", "target": "l1" }
+  ],
+  "verifyTolerance": 0.035
+}

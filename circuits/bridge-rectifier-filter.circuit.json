@@ -1,0 +1,180 @@
+{
+  "id": "bridge-rectifier-filter",
+  "title": "Full-Wave Bridge Rectifier & Filter",
+  "category": "Diodes & Power",
+  "difficulty": "Intermediate",
+  "tags": ["diode", "rectifier", "ac-dc", "ripple", "smoothing-capacitor"],
+  "source": {
+    "book": "Sedra & Smith — Microelectronic Circuits",
+    "chapter": "Chapter 4: Diodes",
+    "figure": "Fig. 4.26 (Full-wave bridge rectifier with capacitor filter)"
+  },
+  "summary": "Four diodes steer both positive and negative AC half-cycles through the load in the same direction, while a smoothing capacitor fills the valleys to produce steady DC with small ripple.",
+  "takeaways": [
+    "Opposing diode pairs (D1+D3 or D2+D4) conduct alternately, dropping two diode thresholds (~1.4 V) below the AC peak.",
+    "The smoothing capacitor recharges in brief, sharp current spikes only near each AC peak.",
+    "Larger C_filt or lighter load (larger R_load) shrinks output voltage ripple."
+  ],
+  "simulation": {
+    "duration": 0.04,
+    "dt": 0.00005,
+    "outputPoints": 500,
+    "initialCondition": "zero",
+    "defaultSpeed": 0.5,
+    "voltageRange": [-10, 10]
+  },
+  "components": [
+    {
+      "id": "v1",
+      "type": "voltage_source",
+      "label": "Vac",
+      "grid": { "x": 1, "y": 4, "rotation": 90 },
+      "params": {
+        "waveform": "sine",
+        "dc": 0,
+        "amplitude": 10,
+        "frequency": 60,
+        "phase": 0
+      }
+    },
+    {
+      "id": "d1",
+      "type": "diode",
+      "label": "D1",
+      "grid": { "x": 5, "y": 2, "rotation": 270 },
+      "params": { "is": 1e-14, "n": 1, "rs": 0.2 }
+    },
+    {
+      "id": "d4",
+      "type": "diode",
+      "label": "D4",
+      "grid": { "x": 5, "y": 6, "rotation": 270 },
+      "params": { "is": 1e-14, "n": 1, "rs": 0.2 }
+    },
+    {
+      "id": "d2",
+      "type": "diode",
+      "label": "D2",
+      "grid": { "x": 8, "y": 2, "rotation": 270 },
+      "params": { "is": 1e-14, "n": 1, "rs": 0.2 }
+    },
+    {
+      "id": "d3",
+      "type": "diode",
+      "label": "D3",
+      "grid": { "x": 8, "y": 6, "rotation": 270 },
+      "params": { "is": 1e-14, "n": 1, "rs": 0.2 }
+    },
+    {
+      "id": "c1",
+      "type": "capacitor",
+      "label": "C_filt",
+      "grid": { "x": 11, "y": 4, "rotation": 90 },
+      "params": { "capacitance": 0.0001, "initialVoltage": 0 }
+    },
+    {
+      "id": "r1",
+      "type": "resistor",
+      "label": "R_load",
+      "grid": { "x": 14, "y": 4, "rotation": 90 },
+      "params": { "resistance": 470 }
+    },
+    {
+      "id": "g1",
+      "type": "ground",
+      "label": "GND",
+      "grid": { "x": 11, "y": 8, "rotation": 0 },
+      "params": {}
+    }
+  ],
+  "wires": [
+    { "id": "w_ac1", "points": [[1, 3], [1, 2], [3, 2], [3, 4], [5, 4]] },
+    { "id": "w_ac1_d", "points": [[5, 3], [5, 5]] },
+    { "id": "w_ac2", "points": [[1, 5], [1, 6], [3, 6], [3, 8], [6, 8], [6, 4], [8, 4]] },
+    { "id": "w_ac2_d", "points": [[8, 3], [8, 5]] },
+    { "id": "w_dcp", "points": [[5, 1], [14, 1]] },
+    { "id": "w_c_top", "points": [[11, 1], [11, 3]] },
+    { "id": "w_r_top", "points": [[14, 1], [14, 3]] },
+    { "id": "w_dcn", "points": [[5, 7], [14, 7]] },
+    { "id": "w_c_bot", "points": [[11, 5], [11, 7]] },
+    { "id": "w_r_bot", "points": [[14, 5], [14, 7]] },
+    { "id": "w_gnd", "points": [[11, 7], [11, 8]] }
+  ],
+  "netLabels": [
+    { "id": "nl_ac1", "name": "AC_top", "x": 5, "y": 4 },
+    { "id": "nl_ac2", "name": "AC_bot", "x": 8, "y": 4 },
+    { "id": "nl_vdc", "name": "V_dc", "x": 14, "y": 1 }
+  ],
+  "controls": [
+    {
+      "id": "ctrl_c",
+      "label": "Filter Cap C_filt",
+      "componentId": "c1",
+      "param": "capacitance",
+      "kind": "slider",
+      "min": 0.000001,
+      "max": 0.0005,
+      "step": 0.000005,
+      "scale": "log",
+      "unit": "F"
+    },
+    {
+      "id": "ctrl_r",
+      "label": "Load Resistor R_load",
+      "componentId": "r1",
+      "param": "resistance",
+      "kind": "slider",
+      "min": 100,
+      "max": 2000,
+      "step": 20,
+      "scale": "log",
+      "unit": "Ω"
+    }
+  ],
+  "presets": [
+    {
+      "id": "filtered",
+      "label": "Smoothed DC (100 µF)",
+      "description": "Balanced filter capacitor holds V_dc around 8 V with gentle sawtooth ripple.",
+      "overrides": { "c1": { "capacitance": 0.0001 }, "r1": { "resistance": 470 } }
+    },
+    {
+      "id": "unfiltered",
+      "label": "Pulsating DC (1 µF)",
+      "description": "Tiny capacitor reveals classic double-frequency full-wave humps at 120 Hz.",
+      "overrides": { "c1": { "capacitance": 0.000001 }, "r1": { "resistance": 470 } }
+    },
+    {
+      "id": "heavy",
+      "label": "Heavy Filter (470 µF)",
+      "description": "Very flat DC output with sharp diode recharge spikes near each AC peak.",
+      "overrides": { "c1": { "capacitance": 0.00047 }, "r1": { "resistance": 470 } }
+    }
+  ],
+  "events": [
+    {
+      "t": 0.0042,
+      "label": "Positive Peak",
+      "description": "D1 and D3 conduct together, charging C_filt up to V_peak − 2·V_D (~8.5 V).",
+      "focusComponentId": "d1"
+    },
+    {
+      "t": 0.0083,
+      "label": "Zero Crossing",
+      "description": "All four diodes turn off; C_filt alone powers R_load while V_dc sags slowly.",
+      "focusComponentId": "c1"
+    },
+    {
+      "t": 0.0125,
+      "label": "Negative Peak",
+      "description": "D2 and D4 take over on the negative AC half-cycle, flipping current forward through the load again.",
+      "focusComponentId": "d2"
+    }
+  ],
+  "probes": [
+    { "id": "p_vac", "label": "V_ac", "color": "#38bdf8", "kind": "diffVoltage", "target": "AC_top", "targetNeg": "AC_bot" },
+    { "id": "p_vdc", "label": "V_dc", "color": "#10b981", "kind": "nodeVoltage", "target": "V_dc" },
+    { "id": "p_iload", "label": "I_load", "color": "#f59e0b", "kind": "branchCurrent", "target": "r1" }
+  ],
+  "verifyTolerance": 0.035
+}

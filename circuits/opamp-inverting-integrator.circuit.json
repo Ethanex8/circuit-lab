@@ -1,0 +1,179 @@
+{
+  "id": "opamp-inverting-integrator",
+  "title": "Op-Amp Inverting Integrator",
+  "category": "Op-Amps",
+  "difficulty": "Intermediate",
+  "tags": ["opamp", "integrator", "virtual-ground", "triangle-wave", "analog"],
+  "source": {
+    "book": "Franco — Design with Operational Amplifiers",
+    "chapter": "Chapter 2: Basic Op-Amp Circuits",
+    "figure": "Fig. 2.27 (Practical inverting integrator)"
+  },
+  "summary": "Negative feedback holds the op-amp's inverting input at virtual ground (0 V), turning the square-wave input voltage into a constant charging current into C1 so V_out ramps linearly into a triangle wave.",
+  "takeaways": [
+    "Virtual ground keeps V_inv ≈ 0 V even while V_in swings between −2 V and +2 V.",
+    "Constant input current I = V_in / R1 integrates onto C1 producing linear ramp slope dV_out/dt = −V_in / (R1·C1).",
+    "A large parallel resistor R_f prevents tiny DC offsets from drifting the output into the power rails."
+  ],
+  "simulation": {
+    "duration": 0.008,
+    "dt": 0.00001,
+    "outputPoints": 500,
+    "initialCondition": "dc_op",
+    "defaultSpeed": 0.5,
+    "voltageRange": [-12, 12]
+  },
+  "components": [
+    {
+      "id": "v1",
+      "type": "voltage_source",
+      "label": "Vin",
+      "grid": { "x": 1, "y": 5, "rotation": 90 },
+      "params": {
+        "waveform": "pulse",
+        "vLow": -2,
+        "vHigh": 2,
+        "delay": 0.0002,
+        "riseTime": 0.000005,
+        "fallTime": 0.000005,
+        "pulseWidth": 0.001,
+        "period": 0.002
+      }
+    },
+    {
+      "id": "r1",
+      "type": "resistor",
+      "label": "R1",
+      "grid": { "x": 3, "y": 4, "rotation": 0 },
+      "params": { "resistance": 10000 }
+    },
+    {
+      "id": "c1",
+      "type": "capacitor",
+      "label": "C1",
+      "grid": { "x": 7, "y": 2, "rotation": 0 },
+      "params": { "capacitance": 1e-7 }
+    },
+    {
+      "id": "rf",
+      "type": "resistor",
+      "label": "R_f",
+      "grid": { "x": 7, "y": 0, "rotation": 0 },
+      "params": { "resistance": 100000 }
+    },
+    {
+      "id": "u1",
+      "type": "opamp",
+      "label": "U1",
+      "grid": { "x": 7, "y": 5, "rotation": 0 },
+      "params": { "gain": 10000, "vcc": 12, "vee": -12, "rIn": 10000000, "rOut": 50 }
+    },
+    {
+      "id": "rl",
+      "type": "resistor",
+      "label": "R_load",
+      "grid": { "x": 11, "y": 6, "rotation": 90 },
+      "params": { "resistance": 10000 }
+    },
+    {
+      "id": "g1",
+      "type": "ground",
+      "label": "GND",
+      "grid": { "x": 5, "y": 8, "rotation": 0 },
+      "params": {}
+    }
+  ],
+  "wires": [
+    { "id": "w_in_r", "points": [[1, 4], [2, 4]] },
+    { "id": "w_r_sum", "points": [[4, 4], [5, 4]] },
+    { "id": "w_fb_l", "points": [[5, 4], [5, 0], [6, 0]] },
+    { "id": "w_c_l", "points": [[5, 2], [6, 2]] },
+    { "id": "w_fb_r", "points": [[8, 0], [9, 0], [9, 5]] },
+    { "id": "w_c_r", "points": [[8, 2], [9, 2]] },
+    { "id": "w_out_rl", "points": [[9, 5], [11, 5]] },
+    { "id": "w_gnd_bus", "points": [[1, 6], [1, 7], [11, 7]] },
+    { "id": "w_invp_gnd", "points": [[5, 6], [5, 8]] }
+  ],
+  "netLabels": [
+    { "id": "nl_vin", "name": "V_in", "x": 1, "y": 4 },
+    { "id": "nl_vsum", "name": "V_sum", "x": 5, "y": 4 },
+    { "id": "nl_vout", "name": "V_out", "x": 9, "y": 5 }
+  ],
+  "controls": [
+    {
+      "id": "ctrl_r1",
+      "label": "Input Resistor R1",
+      "componentId": "r1",
+      "param": "resistance",
+      "kind": "slider",
+      "min": 1000,
+      "max": 30000,
+      "step": 500,
+      "scale": "log",
+      "unit": "Ω"
+    },
+    {
+      "id": "ctrl_c1",
+      "label": "Feedback Cap C1",
+      "componentId": "c1",
+      "param": "capacitance",
+      "kind": "slider",
+      "min": 2e-8,
+      "max": 4e-7,
+      "step": 1e-8,
+      "scale": "log",
+      "unit": "F"
+    },
+    {
+      "id": "ctrl_rf",
+      "label": "DC Reset Resistor R_f",
+      "componentId": "rf",
+      "param": "resistance",
+      "kind": "slider",
+      "min": 10000,
+      "max": 1000000,
+      "step": 10000,
+      "scale": "log",
+      "unit": "Ω"
+    }
+  ],
+  "presets": [
+    {
+      "id": "triangle",
+      "label": "Triangle Integrator",
+      "description": "Balanced RC turns ±2 V square waves into crisp linear ramps.",
+      "overrides": { "r1": { "resistance": 10000 }, "c1": { "capacitance": 1e-7 }, "rf": { "resistance": 100000 } }
+    },
+    {
+      "id": "clipping",
+      "label": "Rail Saturation",
+      "description": "Small R1 (1.5 kΩ) pushes high integration current until U1 slams into ±12 V rails.",
+      "overrides": { "r1": { "resistance": 1500 }, "c1": { "capacitance": 1e-7 }, "rf": { "resistance": 100000 } }
+    },
+    {
+      "id": "lowpass",
+      "label": "Leaky Low-Pass",
+      "description": "Small R_f (20 kΩ) turns the integrator into a first-order RC active low-pass filter.",
+      "overrides": { "r1": { "resistance": 10000 }, "c1": { "capacitance": 1e-7 }, "rf": { "resistance": 20000 } }
+    }
+  ],
+  "events": [
+    {
+      "t": 0.0002,
+      "label": "Input ↑ +2 V",
+      "description": "Positive input drives constant current through R1 into C1, forcing V_out to ramp steadily downward.",
+      "focusComponentId": "u1"
+    },
+    {
+      "t": 0.0012,
+      "label": "Slope Reverses",
+      "description": "Input drops to −2 V while virtual ground stays near 0 V; current reverses and V_out climbs linearly.",
+      "focusComponentId": "c1"
+    }
+  ],
+  "probes": [
+    { "id": "p_vin", "label": "V_in", "color": "#38bdf8", "kind": "nodeVoltage", "target": "V_in" },
+    { "id": "p_vout", "label": "V_out", "color": "#10b981", "kind": "nodeVoltage", "target": "V_out" },
+    { "id": "p_vsum", "label": "V_sum", "color": "#f43f5e", "kind": "nodeVoltage", "target": "V_sum" }
+  ]
+}
