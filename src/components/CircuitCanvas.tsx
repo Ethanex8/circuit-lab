@@ -46,7 +46,7 @@ function getBounds(spec: CircuitSpec) {
   if (!Number.isFinite(minX)) return { x: -100, y: -100, w: 600, h: 400 };
   const padX = 1.75;
   const padTop = 2.35;
-  const padBot = 1.65;
+  const padBot = 2.05;
   return {
     x: (minX - padX) * GRID,
     y: (minY - padTop) * GRID,

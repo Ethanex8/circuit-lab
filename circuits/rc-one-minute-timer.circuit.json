@@ -1,0 +1,228 @@
+{
+  "id": "rc-one-minute-timer",
+  "title": "RC One-Minute Pushbutton Timer",
+  "category": "Passive & Transients",
+  "difficulty": "Intermediate",
+  "tags": ["rc", "timer", "comparator", "one-shot", "monostable", "capacitor", "horowitz-hill"],
+  "source": {
+    "book": "Horowitz & Hill — The Art of Electronics (3rd Ed.)",
+    "chapter": "Chapter 1: Foundations",
+    "figure": "Fig. 1.38 & Fig. 1.39 (RC timing circuit: one push → one minute!)"
+  },
+  "summary": "Pressing the momentary pushbutton rapidly charges C1 to +5 V through R1 (R1·C1 = 10 ms). When released, C1 discharges slowly through the huge 6.2 MΩ resistor R2 until V_C1 drops below the R3/R4 divider threshold (+1.84 V), snapping the TLC3702 comparator output back LOW after roughly one minute.",
+  "takeaways": [
+    "Charging and discharging use two wildly different time constants: R1·C1 = 10 ms (fast button charge) vs. R2·C1 = 62 s (slow decay).",
+    "Choosing R3 = 620 kΩ and R4 = 360 kΩ sets V_ref = 5 V × 360/(620+360) = 1.84 V ≈ 5 V / e, so the pulse lasts almost exactly 1τ ≈ 62 seconds.",
+    "A CMOS-input comparator (TLC3702) is essential here — a bipolar input bias current would ruin the ultra-high-impedance 6.2 MΩ decay."
+  ],
+  "simulation": {
+    "duration": 100,
+    "dt": 0.05,
+    "outputPoints": 600,
+    "initialCondition": "zero",
+    "defaultSpeed": 1,
+    "voltageRange": [0, 5.2]
+  },
+  "components": [
+    {
+      "id": "v1",
+      "type": "voltage_source",
+      "label": "V+",
+      "grid": { "x": 1, "y": 4, "rotation": 90 },
+      "params": { "waveform": "dc", "dc": 5 }
+    },
+    {
+      "id": "s1",
+      "type": "switch",
+      "label": "Push",
+      "grid": { "x": 3, "y": 2, "rotation": 90 },
+      "params": {
+        "initialClosed": false,
+        "rOn": 0.1,
+        "rOff": 10000000000,
+        "events": [
+          { "t": 5.0, "closed": true },
+          { "t": 5.5, "closed": false }
+        ]
+      }
+    },
+    {
+      "id": "r1",
+      "type": "resistor",
+      "label": "R1",
+      "grid": { "x": 3, "y": 4, "rotation": 90 },
+      "params": { "resistance": 1000 }
+    },
+    {
+      "id": "c1",
+      "type": "capacitor",
+      "label": "C1",
+      "grid": { "x": 3, "y": 7, "rotation": 90 },
+      "params": { "capacitance": 0.00001, "initialVoltage": 0 }
+    },
+    {
+      "id": "r2",
+      "type": "resistor",
+      "label": "R2",
+      "grid": { "x": 6, "y": 7, "rotation": 90 },
+      "params": { "resistance": 6200000 }
+    },
+    {
+      "id": "r3",
+      "type": "resistor",
+      "label": "R3",
+      "grid": { "x": 9, "y": 2, "rotation": 90 },
+      "params": { "resistance": 620000 }
+    },
+    {
+      "id": "r4",
+      "type": "resistor",
+      "label": "R4",
+      "grid": { "x": 9, "y": 7, "rotation": 90 },
+      "params": { "resistance": 360000 }
+    },
+    {
+      "id": "u1",
+      "type": "opamp",
+      "label": "TLC3702",
+      "grid": { "x": 13, "y": 4, "rotation": 0 },
+      "params": {
+        "gain": 50000,
+        "vcc": 5,
+        "vee": 0,
+        "rIn": 100000000000,
+        "rOut": 50
+      }
+    },
+    {
+      "id": "rload",
+      "type": "resistor",
+      "label": "R_load",
+      "grid": { "x": 16, "y": 7, "rotation": 90 },
+      "params": { "resistance": 100000 }
+    },
+    {
+      "id": "g1",
+      "type": "ground",
+      "label": "GND",
+      "grid": { "x": 1, "y": 10, "rotation": 0 },
+      "params": {}
+    }
+  ],
+  "wires": [
+    { "id": "w_vcc", "points": [[1, 3], [1, 1], [9, 1]] },
+    { "id": "w_c_top", "points": [[3, 5], [3, 6]] },
+    { "id": "w_vc_bus", "points": [[3, 5], [11, 5]] },
+    { "id": "w_r2_top", "points": [[6, 5], [6, 6]] },
+    { "id": "w_vref_v", "points": [[9, 3], [9, 6]] },
+    { "id": "w_vref_h", "points": [[9, 3], [11, 3]] },
+    { "id": "w_out", "points": [[15, 4], [16, 4], [16, 6]] },
+    { "id": "w_gnd_bus", "points": [[1, 5], [1, 9], [16, 9]] },
+    { "id": "w_c_g", "points": [[3, 8], [3, 9]] },
+    { "id": "w_r2_g", "points": [[6, 8], [6, 9]] },
+    { "id": "w_r4_g", "points": [[9, 8], [9, 9]] },
+    { "id": "w_rl_g", "points": [[16, 8], [16, 9]] },
+    { "id": "w_gnd_sym", "points": [[1, 9], [1, 10]] }
+  ],
+  "netLabels": [
+    { "id": "nl_vc1", "name": "V_C1", "x": 5, "y": 5 },
+    { "id": "nl_vref", "name": "V_ref", "x": 10, "y": 3 },
+    { "id": "nl_vout", "name": "V_out", "x": 16, "y": 4 }
+  ],
+  "controls": [
+    {
+      "id": "ctrl_r2",
+      "label": "Discharge Resistor R2",
+      "componentId": "r2",
+      "param": "resistance",
+      "kind": "slider",
+      "min": 1000000,
+      "max": 15000000,
+      "step": 100000,
+      "scale": "log",
+      "unit": "Ω"
+    },
+    {
+      "id": "ctrl_c1",
+      "label": "Timing Capacitor C1",
+      "componentId": "c1",
+      "param": "capacitance",
+      "kind": "slider",
+      "min": 0.000002,
+      "max": 0.00003,
+      "step": 0.000001,
+      "scale": "log",
+      "unit": "F"
+    },
+    {
+      "id": "ctrl_r4",
+      "label": "Threshold Resistor R4",
+      "componentId": "r4",
+      "param": "resistance",
+      "kind": "slider",
+      "min": 100000,
+      "max": 1000000,
+      "step": 10000,
+      "scale": "log",
+      "unit": "Ω"
+    }
+  ],
+  "presets": [
+    {
+      "id": "one-minute",
+      "label": "1 Minute (Default)",
+      "description": "R2 = 6.2 MΩ, C1 = 10 µF, R4 = 360 kΩ holds V_out high for ~62 s.",
+      "overrides": {
+        "r2": { "resistance": 6200000 },
+        "c1": { "capacitance": 0.00001 },
+        "r4": { "resistance": 360000 }
+      }
+    },
+    {
+      "id": "thirty-sec",
+      "label": "30-Second Timer",
+      "description": "Halving R2 to 3.1 MΩ halves the decay time constant and pulse width (~31 s).",
+      "overrides": {
+        "r2": { "resistance": 3100000 },
+        "c1": { "capacitance": 0.00001 },
+        "r4": { "resistance": 360000 }
+      }
+    },
+    {
+      "id": "mid-threshold",
+      "label": "2.5 V Threshold",
+      "description": "Setting R4 = 620 kΩ raises V_ref to 2.50 V so the comparator trips earlier (~43 s).",
+      "overrides": {
+        "r2": { "resistance": 6200000 },
+        "c1": { "capacitance": 0.00001 },
+        "r4": { "resistance": 620000 }
+      }
+    }
+  ],
+  "events": [
+    {
+      "t": 5.0,
+      "label": "Push & Release (0.5 s)",
+      "description": "Button closes for 0.5 s (t = 5.0–5.5 s): R1·C1 = 10 ms charges C1 straight to +5 V, flipping TLC3702 HIGH (+5 V). On release, C1 begins its slow 62 s decay through R2 = 6.2 MΩ.",
+      "focusComponentId": "s1"
+    },
+    {
+      "t": 36.0,
+      "label": "Halfway Decay",
+      "description": "C1 discharges steadily through R2 = 6.2 MΩ while V_C1 remains well above V_ref = 1.84 V, keeping the comparator output solidly HIGH (+5 V).",
+      "focusComponentId": "c1"
+    },
+    {
+      "t": 67.6,
+      "label": "1 Minute Trip!",
+      "description": "V_C1 drops past V_ref = 1.84 V (≈ 5 V / e), causing the comparator output to snap cleanly back LOW (0 V).",
+      "focusComponentId": "u1"
+    }
+  ],
+  "probes": [
+    { "id": "p_vc1", "label": "V_C1", "color": "#10b981", "kind": "nodeVoltage", "target": "V_C1" },
+    { "id": "p_vref", "label": "V_ref", "color": "#f59e0b", "kind": "nodeVoltage", "target": "V_ref" },
+    { "id": "p_vout", "label": "V_out", "color": "#38bdf8", "kind": "nodeVoltage", "target": "V_out" }
+  ],
+  "verifyTolerance": 0.035
+}

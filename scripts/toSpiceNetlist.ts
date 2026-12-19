@@ -64,7 +64,7 @@ export function toSpiceNetlist(
   const senseMap = new Map<string, string>(); // compId -> V_sense name for current probing
 
   lines.push(`* Circuit Lab auto-generated netlist: ${spec.id}`);
-  lines.push('.options temp=26.85 tnom=26.85 gmin=1e-12 rshunt=1e9 method=gear reltol=1e-4 abstol=1e-7 vntol=1e-5');
+  lines.push('.options temp=26.85 tnom=26.85 gmin=1e-12 rshunt=1e11 method=gear reltol=1e-4 abstol=1e-7 vntol=1e-5');
 
   let auxId = 1000;
   const switchAuxNodes = () => auxId++;
