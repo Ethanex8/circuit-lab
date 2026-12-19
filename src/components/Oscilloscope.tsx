@@ -25,6 +25,19 @@ function niceRange(minVal: number, maxVal: number): [number, number] {
   return [minVal - pad, maxVal + pad];
 }
 
+function getScopeMetrics(width: number): {
+  padL: number;
+  padR: number;
+  padT: number;
+  padB: number;
+  xTicks: number;
+} {
+  if (width < 360) {
+    return { padL: 48, padR: 50, padT: 10, padB: 20, xTicks: 3 };
+  }
+  return { padL: 62, padR: 64, padT: 14, padB: 24, xTicks: 5 };
+}
+
 export const Oscilloscope: React.FC<Props> = ({
   spec,
   trace,
@@ -45,7 +58,9 @@ export const Oscilloscope: React.FC<Props> = ({
     if (!el) return;
     const ro = new ResizeObserver((entries) => {
       const r = entries[0].contentRect;
-      setSize({ w: Math.max(120, Math.floor(r.width)), h: Math.max(90, Math.floor(r.height)) });
+      const w = Math.max(120, Math.floor(r.width));
+      const h = Math.max(90, Math.floor(r.height));
+      setSize((prev) => (prev.w === w && prev.h === h ? prev : { w, h }));
     });
     ro.observe(el);
     return () => ro.disconnect();
@@ -68,10 +83,7 @@ export const Oscilloscope: React.FC<Props> = ({
     if (!ctx) return;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    const padL = 62;
-    const padR = 64;
-    const padT = 14;
-    const padB = 24;
+    const { padL, padR, padT, padB, xTicks } = getScopeMetrics(size.w);
     const plotW = Math.max(40, size.w - padL - padR);
     const plotH = Math.max(30, size.h - padT - padB);
 
@@ -142,7 +154,6 @@ export const Oscilloscope: React.FC<Props> = ({
 
     // Vertical grid + time ticks
     const dur = trace.times[trace.times.length - 1] || 1;
-    const xTicks = 5;
     ctx.textAlign = 'center';
     ctx.fillStyle = textCol;
     for (let t = 0; t <= xTicks; t++) {
@@ -239,8 +250,7 @@ export const Oscilloscope: React.FC<Props> = ({
     const el = wrapRef.current;
     if (!el) return;
     const rect = el.getBoundingClientRect();
-    const padL = 62;
-    const padR = 64;
+    const { padL, padR } = getScopeMetrics(rect.width);
     const plotW = Math.max(40, rect.width - padL - padR);
     const frac = Math.max(0, Math.min(1, (clientX - rect.left - padL) / plotW));
     const idx = Math.round(frac * (trace.times.length - 1));
@@ -250,10 +260,10 @@ export const Oscilloscope: React.FC<Props> = ({
   return (
     <div className="scope-panel">
       <div className="scope-header">
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11.5, fontWeight: 600 }}>
+        <div className="scope-title">
           <Activity size={13} color="#10b981" />
           <span>Oscilloscope</span>
-          <span style={{ color: 'var(--text-muted)', fontWeight: 400 }}>· drag to scrub</span>
+          <span className="scope-hint">· drag to scrub</span>
         </div>
         <div className="scope-channels">
           {series.map(({ probe, data }) => {
@@ -280,6 +290,7 @@ export const Oscilloscope: React.FC<Props> = ({
       <div
         ref={wrapRef}
         className="scope-canvas-wrap"
+        style={{ touchAction: 'none' }}
         onPointerDown={(e) => {
           draggingRef.current = true;
           e.currentTarget.setPointerCapture(e.pointerId);

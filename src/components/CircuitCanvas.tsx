@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Maximize2, ZoomIn, ZoomOut } from 'lucide-react';
 import type { CircuitSpec, ComponentSpec } from '../schema/circuit';
 import type { SimulationTrace } from '../engine/types';
@@ -522,11 +522,18 @@ export const CircuitCanvas: React.FC<Props> = ({
   const handlePointerUp = () => {
     dragRef.current.active = false;
   };
-  const handleWheel = (e: React.WheelEvent<SVGSVGElement>) => {
-    e.preventDefault();
-    const factor = e.deltaY < 0 ? 1.12 : 1 / 1.12;
-    setZoom((z) => Math.max(0.55, Math.min(2.8, z * factor)));
-  };
+  const svgRef = useRef<SVGSVGElement>(null);
+  useEffect(() => {
+    const svg = svgRef.current;
+    if (!svg) return;
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const factor = e.deltaY < 0 ? 1.12 : 1 / 1.12;
+      setZoom((z) => Math.max(0.55, Math.min(2.8, z * factor)));
+    };
+    svg.addEventListener('wheel', onWheel, { passive: false });
+    return () => svg.removeEventListener('wheel', onWheel);
+  }, []);
 
   return (
     <div className="canvas-wrap">
@@ -578,6 +585,7 @@ export const CircuitCanvas: React.FC<Props> = ({
       </div>
 
       <svg
+        ref={svgRef}
         viewBox={vb}
         width="100%"
         height="100%"
@@ -589,7 +597,6 @@ export const CircuitCanvas: React.FC<Props> = ({
           handlePointerUp();
           setHover(null);
         }}
-        onWheel={handleWheel}
       >
         {/* 1. Voltage-colored wires */}
         <g strokeLinecap="round">

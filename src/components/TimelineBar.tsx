@@ -47,7 +47,11 @@ export const TimelineBar: React.FC<Props> = ({
   return (
     <div className="timeline-bar">
       <div className="transport-btns">
-        <button className="icon-btn" title="Restart (Home)" onClick={() => onSeekFrame(0)}>
+        <button
+          className="icon-btn jump-btn"
+          title="Restart (Home)"
+          onClick={() => onSeekFrame(0)}
+        >
           <SkipBack size={13} />
         </button>
         <button
@@ -71,7 +75,11 @@ export const TimelineBar: React.FC<Props> = ({
         >
           <StepForward size={13} />
         </button>
-        <button className="icon-btn" title="Jump to end" onClick={() => onSeekFrame(maxFrame)}>
+        <button
+          className="icon-btn jump-btn"
+          title="Jump to end"
+          onClick={() => onSeekFrame(maxFrame)}
+        >
           <SkipForward size={13} />
         </button>
         <button
@@ -109,10 +117,11 @@ export const TimelineBar: React.FC<Props> = ({
           })}
         </div>
         <div className="scrubber-meta mono">
-          <span>
+          <span className="scrubber-time">
             t = <strong style={{ color: 'var(--text-primary)' }}>{formatTime(tCur)}</strong>
+            <span className="scrubber-total-inline"> / {formatTime(duration)}</span>
           </span>
-          <span>
+          <span className="scrubber-frames">
             Frame {frame + 1}/{maxFrame + 1} · Total {formatTime(duration)}
           </span>
         </div>

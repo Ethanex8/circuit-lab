@@ -1,11 +1,13 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRightLeft,
+  Columns2,
   Eye,
   EyeOff,
   Moon,
   PanelLeft,
   PanelRight,
+  Rows2,
   Sun,
   Zap,
 } from 'lucide-react';
@@ -20,6 +22,16 @@ import { LibrarySidebar } from './components/LibrarySidebar';
 
 const EXTRA_COLORS = ['#a78bfa', '#f472b6', '#2dd4bf', '#fb923c', '#84cc16'];
 
+function isCompactViewport(): boolean {
+  if (typeof window === 'undefined') return false;
+  return window.innerWidth <= 1024 || window.innerHeight <= 580;
+}
+
+function isShortLandscape(): boolean {
+  if (typeof window === 'undefined') return false;
+  return window.innerWidth >= 600 && window.innerHeight <= 580;
+}
+
 export const App: React.FC = () => {
   const [selectedId, setSelectedId] = useState<string>(
     () => new URLSearchParams(window.location.search).get('c') ?? CIRCUIT_LIBRARY[0]?.id ?? ''
@@ -27,8 +39,13 @@ export const App: React.FC = () => {
   const [theme, setTheme] = useState<'dark' | 'light'>('dark');
   const [flowMode, setFlowMode] = useState<'conventional' | 'electron'>('conventional');
   const [showVoltages, setShowVoltages] = useState(true);
-  const [sidebarOpen, setSidebarOpen] = useState(true);
-  const [inspectorOpen, setInspectorOpen] = useState(true);
+  const [isCompact, setIsCompact] = useState<boolean>(() => isCompactViewport());
+  const [sidebarOpen, setSidebarOpen] = useState<boolean>(() => !isCompactViewport());
+  const [inspectorOpen, setInspectorOpen] = useState<boolean>(() => !isCompactViewport());
+  const [stageLayout, setStageLayout] = useState<'stacked' | 'split'>(() =>
+    isShortLandscape() ? 'split' : 'stacked'
+  );
+  const userPinnedLayoutRef = useRef(false);
 
   const [overrides, setOverrides] = useState<Record<string, Record<string, number | boolean>>>({});
   const [activePresetId, setActivePresetId] = useState<string | null>(null);
@@ -50,6 +67,60 @@ export const App: React.FC = () => {
     document.documentElement.setAttribute('data-theme', theme);
   }, [theme]);
 
+  // Adapt layout & drawer mode on resize / phone rotation
+  useEffect(() => {
+    const onResize = () => {
+      const compactNow = isCompactViewport();
+      setIsCompact((prev) => {
+        if (prev !== compactNow && compactNow) {
+          // Entering compact mode: collapse drawers so the circuit isn't covered
+          setSidebarOpen(false);
+          setInspectorOpen(false);
+        }
+        return compactNow;
+      });
+      if (!userPinnedLayoutRef.current) {
+        setStageLayout(isShortLandscape() ? 'split' : 'stacked');
+      }
+    };
+    window.addEventListener('resize', onResize);
+    window.addEventListener('orientationchange', onResize);
+    return () => {
+      window.removeEventListener('resize', onResize);
+      window.removeEventListener('orientationchange', onResize);
+    };
+  }, []);
+
+  const toggleSidebar = useCallback(() => {
+    setSidebarOpen((open) => {
+      const next = !open;
+      if (next && isCompactViewport()) {
+        setInspectorOpen(false);
+      }
+      return next;
+    });
+  }, []);
+
+  const toggleInspector = useCallback(() => {
+    setInspectorOpen((open) => {
+      const next = !open;
+      if (next && isCompactViewport()) {
+        setSidebarOpen(false);
+      }
+      return next;
+    });
+  }, []);
+
+  const closeDrawers = useCallback(() => {
+    setSidebarOpen(false);
+    setInspectorOpen(false);
+  }, []);
+
+  const toggleStageLayout = useCallback(() => {
+    userPinnedLayoutRef.current = true;
+    setStageLayout((l) => (l === 'split' ? 'stacked' : 'split'));
+  }, []);
+
   // Reset overrides & probes when switching circuits
   const selectCircuit = useCallback((id: string) => {
     const next = CIRCUIT_LIBRARY.find((c) => c.id === id);
@@ -62,6 +133,9 @@ export const App: React.FC = () => {
     setFrame(0);
     setSpeed(next.simulation.defaultSpeed ?? 1);
     setPlaying(true);
+    if (isCompactViewport()) {
+      setSidebarOpen(false);
+    }
     const url = new URL(window.location.href);
     url.searchParams.set('c', id);
     window.history.replaceState(null, '', url.toString());
@@ -239,6 +313,8 @@ export const App: React.FC = () => {
   const focusComponentId =
     activeEventIdx >= 0 ? baseSpec.events[activeEventIdx]?.focusComponentId ?? null : null;
 
+  const showBackdrop = isCompact && (sidebarOpen || inspectorOpen);
+
   return (
     <div className="app-shell">
       <header className="topbar">
@@ -246,7 +322,8 @@ export const App: React.FC = () => {
           <button
             className={`icon-btn ${sidebarOpen ? 'active' : ''}`}
             title="Toggle library"
-            onClick={() => setSidebarOpen((s) => !s)}
+            aria-label="Toggle library"
+            onClick={toggleSidebar}
           >
             <PanelLeft size={14} />
           </button>
@@ -266,8 +343,22 @@ export const App: React.FC = () => {
 
         <div className="topbar-right">
           <button
+            className={`icon-btn ${stageLayout === 'split' ? 'active' : ''}`}
+            title={
+              stageLayout === 'split'
+                ? 'Switch to stacked layout (Circuit above Scope)'
+                : 'Switch to side-by-side layout (Circuit beside Scope)'
+            }
+            aria-label="Toggle split or stacked layout"
+            onClick={toggleStageLayout}
+          >
+            {stageLayout === 'split' ? <Rows2 size={13} /> : <Columns2 size={13} />}
+            <span>{stageLayout === 'split' ? 'Stacked' : 'Split'}</span>
+          </button>
+          <button
             className="icon-btn"
             title="Toggle conventional vs electron flow direction"
+            aria-label="Toggle flow convention"
             onClick={() =>
               setFlowMode((m) => (m === 'conventional' ? 'electron' : 'conventional'))
             }
@@ -278,6 +369,7 @@ export const App: React.FC = () => {
           <button
             className={`icon-btn ${showVoltages ? 'active' : ''}`}
             title="Toggle node voltage pills"
+            aria-label="Toggle voltage labels"
             onClick={() => setShowVoltages((v) => !v)}
           >
             {showVoltages ? <Eye size={13} /> : <EyeOff size={13} />}
@@ -286,6 +378,7 @@ export const App: React.FC = () => {
           <button
             className="icon-btn"
             title="Switch Dark Lab / Light Paper theme"
+            aria-label="Toggle theme"
             onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
           >
             {theme === 'dark' ? <Sun size={13} /> : <Moon size={13} />}
@@ -293,7 +386,8 @@ export const App: React.FC = () => {
           <button
             className={`icon-btn ${inspectorOpen ? 'active' : ''}`}
             title="Toggle inspector"
-            onClick={() => setInspectorOpen((s) => !s)}
+            aria-label="Toggle inspector"
+            onClick={toggleInspector}
           >
             <PanelRight size={14} />
           </button>
@@ -301,6 +395,14 @@ export const App: React.FC = () => {
       </header>
 
       <div className={wsClass}>
+        {showBackdrop && (
+          <div
+            className="drawer-backdrop"
+            aria-label="Close panel"
+            onClick={closeDrawers}
+          />
+        )}
+
         {sidebarOpen && (
           <LibrarySidebar
             circuits={CIRCUIT_LIBRARY}
@@ -309,7 +411,7 @@ export const App: React.FC = () => {
           />
         )}
 
-        <main className="stage">
+        <main className={`stage stage-${stageLayout}`}>
           <CircuitCanvas
             spec={effectiveSpec}
             trace={trace}
