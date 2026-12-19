@@ -118,7 +118,7 @@ function verifyOne(filePath: string): { ok: boolean; summary: string } {
       };
     }
     const hasNonlinear = spec.components.some((c) =>
-      ['diode', 'led', 'zener', 'bjt', 'mosfet', 'opamp', 'switch'].includes(c.type)
+      ['diode', 'led', 'zener', 'bjt', 'mosfet', 'opamp', 'buffer', 'switch'].includes(c.type)
     );
     const tol = spec.verifyTolerance ?? (hasNonlinear ? 0.035 : 0.015);
 

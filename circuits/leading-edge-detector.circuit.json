@@ -1,0 +1,226 @@
+{
+  "id": "leading-edge-detector",
+  "title": "Leading-Edge Detector",
+  "category": "Passive & Transients",
+  "difficulty": "Intermediate",
+  "tags": ["rc", "differentiator", "edge-detector", "cmos", "buffer", "clamp-diode", "horowitz-hill"],
+  "source": {
+    "book": "Horowitz & Hill — The Art of Electronics (3rd Ed.)",
+    "chapter": "Chapter 1: Foundations — 1.4.2 Differentiators",
+    "figure": "Fig. 1.43 (Leading-edge detector, p. 26)",
+    "notes": "Uses 100 pF and 10 kΩ (τ = 1 µs) verbatim. Unspecified logic details assume 5 V CMOS rails, 2.5 V threshold, 50 ns input edge time, 100 kΩ load termination, and toggleable ESD input clamp diode on U2."
+  },
+  "summary": "A CMOS buffer drives a 100 pF / 10 kΩ RC differentiator (τ = 1 µs) feeding a second logic buffer. The rising edge creates a positive spike at B that holds C HIGH for ~0.69 µs until B decays below the 2.5 V threshold, while the trailing edge is clamped near −0.7 V by U2's input ESD diode.",
+  "takeaways": [
+    "Every wide input pulse at A produces a fixed-width output pulse at C lasting t_w = R·C·ln(V_OH / V_th) ≈ 0.69 µs for 5 V → 2.5 V.",
+    "U1 isolates the input source from the capacitor spike current, and U2 restores crisp digital logic levels at the output.",
+    "Without U2's ESD clamp diode to ground, node B plunges to −5 V on the falling edge (toggle the clamp diode or try the Unclamped preset)."
+  ],
+  "simulation": {
+    "duration": 0.000012,
+    "dt": 1.2e-8,
+    "outputPoints": 600,
+    "initialCondition": "zero",
+    "defaultSpeed": 0.5,
+    "voltageRange": [-5, 5.2]
+  },
+  "components": [
+    {
+      "id": "v1",
+      "type": "voltage_source",
+      "label": "A (In)",
+      "grid": { "x": 1, "y": 4, "rotation": 90 },
+      "params": {
+        "waveform": "pulse",
+        "vLow": 0,
+        "vHigh": 5,
+        "delay": 0.0000015,
+        "riseTime": 5e-8,
+        "fallTime": 5e-8,
+        "pulseWidth": 0.000006,
+        "period": 0.00002
+      }
+    },
+    {
+      "id": "u1",
+      "type": "buffer",
+      "label": "U1",
+      "grid": { "x": 4, "y": 2, "rotation": 0 },
+      "params": {
+        "vHigh": 5,
+        "vLow": 0,
+        "vThreshold": 2.5,
+        "gain": 40,
+        "rIn": 100000000,
+        "rOut": 50,
+        "clampDiode": false
+      }
+    },
+    {
+      "id": "c1",
+      "type": "capacitor",
+      "label": "C1",
+      "grid": { "x": 7, "y": 2, "rotation": 0 },
+      "params": { "capacitance": 1e-10, "initialVoltage": 0 }
+    },
+    {
+      "id": "r1",
+      "type": "resistor",
+      "label": "R1",
+      "grid": { "x": 10, "y": 4, "rotation": 90 },
+      "params": { "resistance": 10000 }
+    },
+    {
+      "id": "u2",
+      "type": "buffer",
+      "label": "U2",
+      "grid": { "x": 13, "y": 2, "rotation": 0 },
+      "params": {
+        "vHigh": 5,
+        "vLow": 0,
+        "vThreshold": 2.5,
+        "gain": 40,
+        "rIn": 100000000,
+        "rOut": 50,
+        "clampDiode": true
+      }
+    },
+    {
+      "id": "rload",
+      "type": "resistor",
+      "label": "R_load",
+      "grid": { "x": 16, "y": 4, "rotation": 90 },
+      "params": { "resistance": 100000 }
+    },
+    {
+      "id": "g1",
+      "type": "ground",
+      "label": "GND",
+      "grid": { "x": 1, "y": 7, "rotation": 0 },
+      "params": {}
+    }
+  ],
+  "wires": [
+    { "id": "w_a", "points": [[1, 3], [1, 2], [3, 2]] },
+    { "id": "w_u1_c", "points": [[5, 2], [6, 2]] },
+    { "id": "w_b_bus", "points": [[8, 2], [12, 2]] },
+    { "id": "w_r1_top", "points": [[10, 2], [10, 3]] },
+    { "id": "w_c_out", "points": [[14, 2], [16, 2], [16, 3]] },
+    { "id": "w_gnd_bus", "points": [[1, 5], [1, 6], [16, 6], [16, 5]] },
+    { "id": "w_r1_gnd", "points": [[10, 5], [10, 6]] },
+    { "id": "w_gnd", "points": [[1, 6], [1, 7]] }
+  ],
+  "netLabels": [
+    { "id": "nl_a", "name": "A", "x": 1, "y": 2 },
+    { "id": "nl_b", "name": "B", "x": 10, "y": 2 },
+    { "id": "nl_c", "name": "C", "x": 16, "y": 2 }
+  ],
+  "controls": [
+    {
+      "id": "ctrl_c1",
+      "label": "Capacitor C1",
+      "componentId": "c1",
+      "param": "capacitance",
+      "kind": "slider",
+      "min": 2e-11,
+      "max": 5e-10,
+      "step": 1e-11,
+      "scale": "log",
+      "unit": "F"
+    },
+    {
+      "id": "ctrl_r1",
+      "label": "Resistor R1",
+      "componentId": "r1",
+      "param": "resistance",
+      "kind": "slider",
+      "min": 2000,
+      "max": 50000,
+      "step": 500,
+      "scale": "log",
+      "unit": "Ω"
+    },
+    {
+      "id": "ctrl_vth",
+      "label": "U2 Threshold V_th",
+      "componentId": "u2",
+      "param": "vThreshold",
+      "kind": "slider",
+      "min": 1.0,
+      "max": 4.0,
+      "step": 0.1,
+      "scale": "linear",
+      "unit": "V"
+    },
+    {
+      "id": "ctrl_clamp",
+      "label": "U2 Input Clamp Diode",
+      "componentId": "u2",
+      "param": "clampDiode",
+      "kind": "toggle"
+    }
+  ],
+  "presets": [
+    {
+      "id": "nominal-clamped",
+      "label": "Fig. 1.43 (τ = 1 µs, Clamped)",
+      "description": "Default: C1 = 100 pF, R1 = 10 kΩ (τ = 1 µs), ESD clamp diode ON — matches the solid textbook trace at B.",
+      "overrides": {
+        "c1": { "capacitance": 1e-10 },
+        "r1": { "resistance": 10000 },
+        "u2": { "vThreshold": 2.5, "clampDiode": true }
+      }
+    },
+    {
+      "id": "unclamped",
+      "label": "Unclamped (Dashed Trace)",
+      "description": "Disables U2's input ESD diode so B swings down to the full −5 V negative spike on the trailing edge, matching the dashed trace in Fig. 1.43.",
+      "overrides": {
+        "c1": { "capacitance": 1e-10 },
+        "r1": { "resistance": 10000 },
+        "u2": { "vThreshold": 2.5, "clampDiode": false }
+      }
+    },
+    {
+      "id": "wider-pulse",
+      "label": "Wider Pulse (τ = 2.5 µs)",
+      "description": "Increasing C1 to 250 pF stretches τ to 2.5 µs, widening the detected output pulse at C to ~1.7 µs.",
+      "overrides": {
+        "c1": { "capacitance": 2.5e-10 },
+        "r1": { "resistance": 10000 },
+        "u2": { "vThreshold": 2.5, "clampDiode": true }
+      }
+    }
+  ],
+  "events": [
+    {
+      "t": 0.0000015,
+      "label": "Leading Edge ↑",
+      "description": "Input A rises from 0 V to 5 V. U1 drives C1, pulling node B sharply to +5 V and snapping output C HIGH.",
+      "focusComponentId": "u1"
+    },
+    {
+      "t": 0.0000022,
+      "label": "Threshold Crossing",
+      "description": "After ~0.69·τ (≈ 0.69 µs), node B decays past U2's 2.5 V threshold and output C snaps back LOW.",
+      "focusComponentId": "u2"
+    },
+    {
+      "t": 0.0000025,
+      "label": "1τ Decay",
+      "description": "One time constant (τ = R1·C1 = 1.0 µs) after the rising edge: B is down to 1.84 V (36.8% of +5 V).",
+      "focusComponentId": "r1"
+    },
+    {
+      "t": 0.00000755,
+      "label": "Trailing Edge Clamped",
+      "description": "Input A drops back to 0 V. U2's input ESD diode clamps the negative undershoot at B near −0.7 V while keeping output C firmly LOW.",
+      "focusComponentId": "u2"
+    }
+  ],
+  "probes": [
+    { "id": "p_a", "label": "A (Input)", "color": "#38bdf8", "kind": "nodeVoltage", "target": "A" },
+    { "id": "p_b", "label": "B (RC)", "color": "#10b981", "kind": "nodeVoltage", "target": "B" },
+    { "id": "p_c", "label": "C (Output)", "color": "#f59e0b", "kind": "nodeVoltage", "target": "C" }
+  ]
+}

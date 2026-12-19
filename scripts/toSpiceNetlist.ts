@@ -173,6 +173,31 @@ export function toSpiceNetlist(
         break;
       }
 
+      case 'buffer': {
+        const vHigh = comp.params.vHigh ?? 5;
+        const vLow = comp.params.vLow ?? 0;
+        const vTh = comp.params.vThreshold ?? 0.5 * (vHigh + vLow);
+        const gain = comp.params.gain ?? 40;
+        const rIn = comp.params.rIn ?? 1e8;
+        const rOut = comp.params.rOut ?? 50;
+        const vMid = 0.5 * (vHigh + vLow);
+        const vHalf = Math.max(0.1, 0.5 * (vHigh - vLow));
+        const intNode = `n_buf_${sid}`;
+        const vInExpr = nets[0] === '0' ? '0' : `v(${nets[0]})`;
+        // pins: [in, out]
+        lines.push(`Rin_${sid} ${nets[0]} 0 ${fmt(rIn)}`);
+        if (comp.params.clampDiode) {
+          const mClamp = `DCLAMP_${sid}`;
+          modelLines.add(`.model ${mClamp} D(IS=1e-14 N=1 RS=10)`);
+          lines.push(`D_clamp_${sid} 0 ${nets[0]} ${mClamp}`);
+        }
+        lines.push(
+          `B_${sid} ${intNode} 0 V=${fmt(vMid)} + ${fmt(vHalf)}*tanh(${fmt(gain / vHalf)}*(${vInExpr}-${fmt(vTh)}))`
+        );
+        lines.push(`Rout_${sid} ${intNode} ${nets[1]} ${fmt(rOut)}`);
+        break;
+      }
+
       case 'bjt': {
         const mName = `QMOD_${sid}`;
         const kind = comp.params.polarity === 'npn' ? 'NPN' : 'PNP';

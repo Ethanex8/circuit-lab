@@ -299,4 +299,100 @@ describe('analytical solver checks & KCL conservation', () => {
     expect(vD).toBeLessThan(0.75);
     expect(dt.components.get('d1')!.region[10]).toBe('forward');
   });
+
+  it('models digital logic buffer switching threshold, ESD clamp diode, and KCL', () => {
+    const spec: CircuitSpec = {
+      ...baseMeta('buffer-test'),
+      simulation: { duration: 1e-5, dt: 1e-7, outputPoints: 101, initialCondition: 'zero' },
+      components: [
+        {
+          id: 'v1',
+          label: 'Vin',
+          type: 'voltage_source',
+          grid: { x: 0, y: 2, rotation: 90 },
+          params: {
+            waveform: 'pulse',
+            vLow: 0,
+            vHigh: 5,
+            delay: 2e-6,
+            riseTime: 5e-8,
+            fallTime: 5e-8,
+            pulseWidth: 4e-6,
+            period: 2e-5,
+          },
+        },
+        {
+          id: 'c1',
+          label: 'C1',
+          type: 'capacitor',
+          grid: { x: 3, y: 0, rotation: 0 },
+          params: { capacitance: 1e-10, initialVoltage: 0 },
+        },
+        {
+          id: 'r1',
+          label: 'R1',
+          type: 'resistor',
+          grid: { x: 6, y: 2, rotation: 90 },
+          params: { resistance: 10000 },
+        },
+        {
+          id: 'u1',
+          label: 'U1',
+          type: 'buffer',
+          grid: { x: 8, y: 0, rotation: 0 },
+          params: { vHigh: 5, vLow: 0, vThreshold: 2.5, gain: 40, rIn: 1e8, rOut: 50, clampDiode: true },
+        },
+        {
+          id: 'rl',
+          label: 'RL',
+          type: 'resistor',
+          grid: { x: 10, y: 2, rotation: 90 },
+          params: { resistance: 100000 },
+        },
+        { id: 'g1', label: 'GND', type: 'ground', grid: { x: 0, y: 4, rotation: 0 }, params: {} },
+      ],
+      wires: [
+        { id: 'w1', points: [[0, 1], [0, 0], [2, 0]] },
+        { id: 'w2', points: [[4, 0], [7, 0]] },
+        { id: 'w3', points: [[6, 0], [6, 1]] },
+        { id: 'w4', points: [[9, 0], [10, 0], [10, 1]] },
+        { id: 'w5', points: [[0, 3], [0, 4], [10, 4], [10, 3]] },
+        { id: 'w6', points: [[6, 3], [6, 4]] },
+      ],
+      netLabels: [
+        { id: 'nb', name: 'B', x: 6, y: 0 },
+        { id: 'nc', name: 'C', x: 10, y: 0 },
+      ],
+      controls: [],
+      presets: [],
+      events: [],
+      probes: [],
+    };
+    const trace = simulateCircuit(spec);
+    const idB = resolveNetId(trace.netlist, 'B');
+    const idC = resolveNetId(trace.netlist, 'C');
+
+    // Before edge (frame 10, t=1 us): LOW
+    expect(trace.nodeVoltages[idC][10]).toBeLessThan(0.1);
+    expect(trace.components.get('u1')!.region[10]).toBe('low');
+
+    // Right after leading edge (frame 22, t=2.2 us): B > 2.5 V, C is HIGH (~5 V)
+    expect(trace.nodeVoltages[idB][22]).toBeGreaterThan(3.5);
+    expect(trace.nodeVoltages[idC][22]).toBeGreaterThan(4.8);
+    expect(trace.components.get('u1')!.region[22]).toBe('high');
+
+    // After trailing edge (frame 62, t=6.2 us): ESD clamp diode holds B near -0.7 V
+    let minB = Infinity;
+    for (let k = 0; k < trace.times.length; k++) {
+      if (trace.nodeVoltages[idB][k] < minB) minB = trace.nodeVoltages[idB][k];
+    }
+    expect(minB).toBeGreaterThan(-1.2);
+    expect(minB).toBeLessThan(-0.5);
+
+    // KCL check on node B (c1.pin1 + r1.pin0 + u1.pin0 == 0) at frame 62
+    const iC1 = trace.components.get('c1')!.pinCurrents[1][62];
+    const iR1 = trace.components.get('r1')!.pinCurrents[0][62];
+    const iU1In = trace.components.get('u1')!.pinCurrents[0][62];
+    expect(Math.abs(iC1 + iR1 + iU1In)).toBeLessThan(1e-7);
+  });
 });

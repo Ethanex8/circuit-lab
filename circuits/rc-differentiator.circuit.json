@@ -1,0 +1,177 @@
+{
+  "id": "rc-differentiator",
+  "title": "RC Differentiator",
+  "category": "Passive & Transients",
+  "difficulty": "Beginner",
+  "tags": ["rc", "differentiator", "high-pass", "square-wave", "transient", "horowitz-hill"],
+  "source": {
+    "book": "Horowitz & Hill — The Art of Electronics (3rd Ed.)",
+    "chapter": "Chapter 1: Foundations — 1.4.2 Differentiators",
+    "figure": "Fig. 1.41 B & Fig. 1.42 (Approximate RC differentiator)",
+    "notes": "Textbook uses symbolic C and R; representative values C = 22 nF, R = 1 kΩ (τ = 22 µs) driven by a ±5 V, 1 kHz square wave were chosen to produce crisp spikes."
+  },
+  "summary": "A series capacitor followed by a resistor to ground acts as an approximate differentiator when τ = R·C is much shorter than the input pulse width. Every sharp rising or falling edge of the ±5 V square wave produces a brief ±10 V voltage spike on V_out that decays back to 0 V.",
+  "takeaways": [
+    "When τ = R·C ≪ T/2, V_C ≈ V_in almost immediately, so V_out ≈ R·C·(dV_in/dt) — proportional to the slope of the input.",
+    "At a ±5 V square wave edge (10 V total swing), the capacitor cannot jump instantaneously, so the full 10 V step appears across R as a sharp spike.",
+    "Increasing R or C past the half-period (τ ≫ T/2) turns the circuit from a differentiator into an AC-coupling capacitor that passes the square wave intact."
+  ],
+  "simulation": {
+    "duration": 0.0022,
+    "dt": 0.000002,
+    "outputPoints": 550,
+    "initialCondition": "dc_op",
+    "defaultSpeed": 0.5,
+    "voltageRange": [-10, 10]
+  },
+  "components": [
+    {
+      "id": "v1",
+      "type": "voltage_source",
+      "label": "Vin",
+      "grid": { "x": 1, "y": 4, "rotation": 90 },
+      "params": {
+        "waveform": "pwm",
+        "vLow": -5,
+        "vHigh": 5,
+        "frequency": 1000,
+        "dutyCycle": 0.5,
+        "delay": 0.0001,
+        "riseTime": 0.000005,
+        "fallTime": 0.000005
+      }
+    },
+    {
+      "id": "c1",
+      "type": "capacitor",
+      "label": "C",
+      "grid": { "x": 5, "y": 2, "rotation": 0 },
+      "params": { "capacitance": 2.2e-8 }
+    },
+    {
+      "id": "r1",
+      "type": "resistor",
+      "label": "R",
+      "grid": { "x": 9, "y": 4, "rotation": 90 },
+      "params": { "resistance": 1000 }
+    },
+    {
+      "id": "g1",
+      "type": "ground",
+      "label": "GND",
+      "grid": { "x": 1, "y": 7, "rotation": 0 },
+      "params": {}
+    }
+  ],
+  "wires": [
+    { "id": "w_in_c", "points": [[1, 3], [1, 2], [4, 2]] },
+    { "id": "w_c_r", "points": [[6, 2], [9, 2], [9, 3]] },
+    { "id": "w_ret", "points": [[1, 5], [1, 6], [9, 6], [9, 5]] },
+    { "id": "w_gnd", "points": [[1, 6], [1, 7]] }
+  ],
+  "netLabels": [
+    { "id": "nl_vin", "name": "V_in", "x": 2, "y": 2 },
+    { "id": "nl_vout", "name": "V_out", "x": 9, "y": 2 }
+  ],
+  "controls": [
+    {
+      "id": "ctrl_r",
+      "label": "Resistance R",
+      "componentId": "r1",
+      "param": "resistance",
+      "kind": "slider",
+      "min": 100,
+      "max": 20000,
+      "step": 50,
+      "scale": "log",
+      "unit": "Ω"
+    },
+    {
+      "id": "ctrl_c",
+      "label": "Capacitance C",
+      "componentId": "c1",
+      "param": "capacitance",
+      "kind": "slider",
+      "min": 5e-9,
+      "max": 5e-7,
+      "step": 1e-9,
+      "scale": "log",
+      "unit": "F"
+    },
+    {
+      "id": "ctrl_freq",
+      "label": "Square Wave Frequency",
+      "componentId": "v1",
+      "param": "frequency",
+      "kind": "slider",
+      "min": 500,
+      "max": 5000,
+      "step": 50,
+      "scale": "log",
+      "unit": "Hz"
+    }
+  ],
+  "presets": [
+    {
+      "id": "sharp-spikes",
+      "label": "Sharp Spikes (τ = 22 µs)",
+      "description": "Default: R = 1 kΩ, C = 22 nF, f = 1 kHz. τ is 23× shorter than the 500 µs half-period, giving sharp ±10 V edge spikes.",
+      "overrides": {
+        "r1": { "resistance": 1000 },
+        "c1": { "capacitance": 2.2e-8 },
+        "v1": { "frequency": 1000 }
+      }
+    },
+    {
+      "id": "visible-decay",
+      "label": "Visible Decay (τ = 100 µs)",
+      "description": "Increasing C to 100 nF widens each spike so the exponential decay tail becomes clearly visible.",
+      "overrides": {
+        "r1": { "resistance": 1000 },
+        "c1": { "capacitance": 1e-7 },
+        "v1": { "frequency": 1000 }
+      }
+    },
+    {
+      "id": "ac-coupling",
+      "label": "AC Coupling (τ = 2.2 ms)",
+      "description": "Setting R = 10 kΩ and C = 220 nF makes τ ≫ T/2, so the circuit stops differentiating and passes the square wave with slight droop.",
+      "overrides": {
+        "r1": { "resistance": 10000 },
+        "c1": { "capacitance": 2.2e-7 },
+        "v1": { "frequency": 1000 }
+      }
+    }
+  ],
+  "events": [
+    {
+      "t": 0.0001,
+      "label": "Rising Edge ↑",
+      "description": "V_in jumps from −5 V to +5 V (10 V step). With C pre-charged to −5 V from DC steady state, V_out spikes near +10 V as current rushes into R.",
+      "focusComponentId": "c1"
+    },
+    {
+      "t": 0.000122,
+      "label": "1τ Decay",
+      "description": "After one time constant (τ = R·C = 22 µs), V_out has decayed 63.2% of the way back toward 0 V as the capacitor settles to +5 V.",
+      "focusComponentId": "r1"
+    },
+    {
+      "t": 0.0006,
+      "label": "Falling Edge ↓",
+      "description": "V_in drops from +5 V back to −5 V. Stored charge drives a negative −10 V spike on V_out and reverses current through R.",
+      "focusComponentId": "r1"
+    },
+    {
+      "t": 0.0011,
+      "label": "Next Cycle ↑",
+      "description": "A second rising edge repeats the sharp positive spike cleanly because τ ≪ T/2 lets the capacitor fully settle between transitions.",
+      "focusComponentId": "v1"
+    }
+  ],
+  "probes": [
+    { "id": "p_vin", "label": "V_in", "color": "#38bdf8", "kind": "nodeVoltage", "target": "V_in" },
+    { "id": "p_vout", "label": "V_out", "color": "#10b981", "kind": "nodeVoltage", "target": "V_out" },
+    { "id": "p_ir", "label": "I_R", "color": "#f59e0b", "kind": "branchCurrent", "target": "r1" }
+  ]
+}

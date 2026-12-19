@@ -38,6 +38,7 @@ import {
   stampMosfet,
 } from './devices/semiconductors';
 import { evalOpAmp, stampOpAmp } from './devices/opamp';
+import { evalBuffer, stampBuffer } from './devices/buffer';
 import { WireCurrentSolver } from './wireCurrents';
 
 interface CompiledSystem {
@@ -60,6 +61,8 @@ function compileSystem(spec: CircuitSpec, netlist: ExtractedNetlist): CompiledSy
       if (p.rs > 0) {
         diodeInternalNode.set(comp.id, nextNode++);
       }
+    } else if (comp.type === 'buffer' && comp.params.clampDiode) {
+      diodeInternalNode.set(comp.id, nextNode++);
     }
   }
 
@@ -83,7 +86,8 @@ function compileSystem(spec: CircuitSpec, netlist: ExtractedNetlist): CompiledSy
       comp.type === 'zener' ||
       comp.type === 'bjt' ||
       comp.type === 'mosfet' ||
-      comp.type === 'opamp'
+      comp.type === 'opamp' ||
+      comp.type === 'buffer'
     ) {
       hasNonlinear = true;
     }
@@ -155,6 +159,9 @@ function stampAll(sys: CompiledSystem, ctx: StampContext): void {
       case 'opamp':
         stampOpAmp(comp, nets, ctx);
         break;
+      case 'buffer':
+        stampBuffer(comp, nets, diodeInternalNode.get(comp.id) ?? null, ctx);
+        break;
       case 'ground':
         break;
     }
@@ -195,6 +202,8 @@ function evalComponent(
       return evalMosfet(comp, nets, x);
     case 'opamp':
       return evalOpAmp(comp, nets, x);
+    case 'buffer':
+      return evalBuffer(comp, nets, sys.diodeInternalNode.get(comp.id) ?? null, x);
     case 'ground':
       return { voltage: 0, current: 0, power: 0, pinCurrents: [0], region: 'linear' };
   }
@@ -497,7 +506,7 @@ export function simulateCircuit(spec: CircuitSpec): SimulationTrace {
     const prevRegionSnapshot = new Map<string, OperatingRegion>();
     const prevIndSignSnapshot = new Map<string, number>();
     for (const comp of netlist.activeComponents) {
-      if (comp.type === 'diode' || comp.type === 'led' || comp.type === 'zener') {
+      if (comp.type === 'diode' || comp.type === 'led' || comp.type === 'zener' || comp.type === 'buffer') {
         const evPrev = evalComponent(comp, sys, ctx.xPrev, tCur - hStep, hStep, method, ctx.prevCapV, ctx.prevCapI);
         prevRegionSnapshot.set(comp.id, evPrev.region ?? 'linear');
       } else if (comp.type === 'inductor') {
@@ -511,10 +520,10 @@ export function simulateCircuit(spec: CircuitSpec): SimulationTrace {
     ctx.xPrev.set(ctx.xCur);
     if (bdf1Remaining > 0) bdf1Remaining--;
 
-    // Trigger 2 damped BDF1 steps right after a breakpoint or diode/DCM transition
+    // Trigger 2 damped BDF1 steps right after a breakpoint or diode/buffer/DCM transition
     let stateTransition = false;
     for (const comp of netlist.activeComponents) {
-      if (comp.type === 'diode' || comp.type === 'led' || comp.type === 'zener') {
+      if (comp.type === 'diode' || comp.type === 'led' || comp.type === 'zener' || comp.type === 'buffer') {
         const evNow = evalComponent(comp, sys, ctx.xCur, tCur, hStep, method, ctx.prevCapV, ctx.prevCapI);
         if (evNow.region !== prevRegionSnapshot.get(comp.id)) {
           stateTransition = true;

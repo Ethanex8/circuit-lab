@@ -124,15 +124,14 @@ function evalDiodeIV(
   return { i, g, region };
 }
 
-export function stampDiode(
-  comp: Extract<ComponentSpec, { type: 'diode' | 'led' | 'zener' }>,
-  nets: number[],
+export function stampRawDiode(
+  idKey: string,
+  anodeExt: number,
+  cathode: number,
   internalNode: number | null,
+  p: DiodeDefaults,
   ctx: StampContext
 ): void {
-  const p = getDiodeParams(comp);
-  const anodeExt = nets[0];
-  const cathode = nets[1];
   const anodeInt = internalNode !== null ? internalNode : anodeExt;
 
   // Series resistance from external anode to internal junction anode
@@ -141,8 +140,7 @@ export function stampDiode(
   }
 
   const vRaw = getNodeV(ctx.xCur, anodeInt) - getNodeV(ctx.xCur, cathode);
-  const key = `${comp.id}:d`;
-  const vOld = ctx.lastJunctionV.get(key) ?? 0;
+  const vOld = ctx.lastJunctionV.get(idKey) ?? 0;
   const nVt = p.n * VT;
   const vCrit = nVt * Math.log(nVt / (Math.SQRT2 * p.is));
   let vd = vRaw;
@@ -157,12 +155,38 @@ export function stampDiode(
   } else {
     vd = Math.max(-100, Math.min(vCrit, vRaw));
   }
-  ctx.lastJunctionV.set(key, vd);
+  ctx.lastJunctionV.set(idKey, vd);
 
   const { i, g } = evalDiodeIV(vd, p);
   const iEq = i - g * vd;
   stampConductance(ctx.mat, anodeInt, cathode, g);
   stampCurrentSource(ctx.mat, anodeInt, cathode, iEq);
+}
+
+export function evalRawDiode(
+  anodeExt: number,
+  cathode: number,
+  internalNode: number | null,
+  p: DiodeDefaults,
+  x: Float64Array
+): { i: number; region: OperatingRegion; vExt: number } {
+  const vExt = getNodeV(x, anodeExt) - getNodeV(x, cathode);
+  const anodeInt = internalNode !== null ? internalNode : anodeExt;
+  const vd = getNodeV(x, anodeInt) - getNodeV(x, cathode);
+  const iv =
+    internalNode !== null && p.rs > 0
+      ? { i: (getNodeV(x, anodeExt) - getNodeV(x, anodeInt)) / p.rs, region: evalDiodeIV(vd, p).region }
+      : evalDiodeIV(vd, p);
+  return { i: iv.i, region: iv.region, vExt };
+}
+
+export function stampDiode(
+  comp: Extract<ComponentSpec, { type: 'diode' | 'led' | 'zener' }>,
+  nets: number[],
+  internalNode: number | null,
+  ctx: StampContext
+): void {
+  stampRawDiode(`${comp.id}:d`, nets[0], nets[1], internalNode, getDiodeParams(comp), ctx);
 }
 
 export function evalDiode(
@@ -171,20 +195,13 @@ export function evalDiode(
   internalNode: number | null,
   x: Float64Array
 ): DeviceEval {
-  const p = getDiodeParams(comp);
-  const vExt = getNodeV(x, nets[0]) - getNodeV(x, nets[1]);
-  const anodeInt = internalNode !== null ? internalNode : nets[0];
-  const vd = getNodeV(x, anodeInt) - getNodeV(x, nets[1]);
-  const iv =
-    internalNode !== null && p.rs > 0
-      ? { i: (getNodeV(x, nets[0]) - getNodeV(x, anodeInt)) / p.rs, region: evalDiodeIV(vd, p).region }
-      : evalDiodeIV(vd, p);
+  const iv = evalRawDiode(nets[0], nets[1], internalNode, getDiodeParams(comp), x);
   const iAbs = Math.abs(iv.i);
   const glow = Math.max(0, Math.min(1, Math.log10(1 + iAbs / 5e-4) / 2.2));
   return {
-    voltage: vExt,
+    voltage: iv.vExt,
     current: iv.i,
-    power: vExt * iv.i,
+    power: iv.vExt * iv.i,
     pinCurrents: [iv.i, -iv.i],
     glow,
     region: iv.region,

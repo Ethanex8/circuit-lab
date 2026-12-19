@@ -78,6 +78,8 @@ function paramSubtitle(comp: ComponentSpec): string {
       return comp.params.polarity.toUpperCase();
     case 'zener':
       return `${(comp.params.bv ?? 5.1).toFixed(1)} V`;
+    case 'buffer':
+      return comp.params.clampDiode ? 'CMOS + ESD' : 'CMOS';
     default:
       return '';
   }
@@ -339,6 +341,30 @@ export function renderComponentSymbol(
           <text x={-g + 12} y={g + 7} fill={stroke} fontSize="20" fontWeight="600">
             +
           </text>
+        </g>
+      );
+    }
+
+    case 'buffer': {
+      const isHigh = region === 'high';
+      const isLow = region === 'low';
+      const strokeCol = isHigh ? '#10b981' : stroke;
+      return (
+        <g>
+          <line x1={-g} y1={0} x2={-22} y2={0} stroke={stroke} strokeWidth={sw} />
+          <line x1={24} y1={0} x2={g} y2={0} stroke={stroke} strokeWidth={sw} />
+          <polygon
+            points="-22,-23 -22,23 24,0"
+            fill={isHigh ? 'rgba(16, 185, 129, 0.14)' : fill}
+            stroke={isLow ? stroke : strokeCol}
+            strokeWidth={sw + 0.3}
+            strokeLinejoin="round"
+          />
+          {comp.params.clampDiode && (
+            <g stroke={theme === 'dark' ? '#94a3b8' : '#64748b'} strokeWidth={1.3} fill="none">
+              <circle cx={-28} cy={0} r={2.2} fill={theme === 'dark' ? '#94a3b8' : '#64748b'} stroke="none" />
+            </g>
+          )}
         </g>
       );
     }
@@ -690,6 +716,8 @@ export const CircuitCanvas: React.FC<Props> = ({
           const badgePos =
             comp.type === 'opamp'
               ? { x: comp.grid.x * GRID - 16, y: comp.grid.y * GRID }
+              : comp.type === 'buffer'
+              ? { x: comp.grid.x * GRID, y: comp.grid.y * GRID + 36 }
               : isRotMosfet
               ? { x: comp.grid.x * GRID + 54, y: comp.grid.y * GRID + 38 }
               : comp.type === 'bjt'
@@ -712,7 +740,10 @@ export const CircuitCanvas: React.FC<Props> = ({
               onPointerEnter={() => {
                 if (!tr) return;
                 const rows: Array<{ k: string; v: string }> = [
-                  { k: comp.type === 'opamp' ? 'V_out' : 'Voltage', v: formatSI(vDrop, 'V', 3) },
+                  {
+                    k: comp.type === 'opamp' || comp.type === 'buffer' ? 'V_out' : 'Voltage',
+                    v: formatSI(vDrop, 'V', 3),
+                  },
                   { k: 'Current', v: formatSI(cur, 'A', 3) },
                   { k: 'Power', v: formatSI(tr.power[frame], 'W', 3) },
                 ];
@@ -784,6 +815,7 @@ export const CircuitCanvas: React.FC<Props> = ({
                 (comp.type === 'bjt' ||
                   comp.type === 'mosfet' ||
                   comp.type === 'opamp' ||
+                  comp.type === 'buffer' ||
                   comp.type === 'switch') && (
                   <g
                     transform={`translate(${badgePos.x}, ${badgePos.y})`}

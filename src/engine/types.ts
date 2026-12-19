@@ -15,7 +15,9 @@ export type OperatingRegion =
   | 'saturation'
   | 'triode'
   | 'clamped_pos'
-  | 'clamped_neg';
+  | 'clamped_neg'
+  | 'high'
+  | 'low';
 
 export interface StampContext {
   mat: DenseMatrix;

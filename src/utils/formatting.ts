@@ -125,6 +125,10 @@ export function regionBadge(region: OperatingRegion): { short: string; color: st
       return { short: 'OPEN', color: '#64748b' };
     case 'closed':
       return { short: 'CLOSED', color: '#10b981' };
+    case 'high':
+      return { short: 'HIGH', color: '#10b981' };
+    case 'low':
+      return { short: 'LOW', color: '#64748b' };
     default:
       return null;
   }

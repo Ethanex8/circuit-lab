@@ -128,6 +128,21 @@ export const OpAmpComponentSchema = BaseComponentSchema.extend({
     .default({}),
 });
 
+export const BufferComponentSchema = BaseComponentSchema.extend({
+  type: z.literal('buffer'),
+  params: z
+    .object({
+      vHigh: z.number().finite().optional(),
+      vLow: z.number().finite().optional(),
+      vThreshold: z.number().finite().optional(),
+      gain: z.number().finite().positive().optional(),
+      rIn: z.number().finite().positive().optional(),
+      rOut: z.number().finite().positive().optional(),
+      clampDiode: z.boolean().optional(),
+    })
+    .default({}),
+});
+
 export const BjtComponentSchema = BaseComponentSchema.extend({
   type: z.literal('bjt'),
   params: z.object({
@@ -161,6 +176,7 @@ export const ComponentSchema = z.discriminatedUnion('type', [
   LedComponentSchema,
   ZenerComponentSchema,
   OpAmpComponentSchema,
+  BufferComponentSchema,
   BjtComponentSchema,
   MosfetComponentSchema,
 ]);

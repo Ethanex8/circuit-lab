@@ -44,6 +44,10 @@ const PIN_DEFS: Record<ComponentType, PinDef[]> = {
     { name: 'in_p', dx: -2, dy: 1 },
     { name: 'out', dx: 2, dy: 0 },
   ],
+  buffer: [
+    { name: 'in', dx: -1, dy: 0 },
+    { name: 'out', dx: 1, dy: 0 },
+  ],
   bjt: [
     { name: 'base', dx: -1, dy: 0 },
     { name: 'collector', dx: 1, dy: -1 },
