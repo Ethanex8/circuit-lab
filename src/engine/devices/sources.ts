@@ -54,6 +54,18 @@ export function evaluateWaveform(params: SourceParams, t: number): number {
       if (local < tr + pw + tf) return vHigh - (vHigh - vLow) * ((local - tr - pw) / tf);
       return vLow;
     }
+
+    case 'am': {
+      const dc = params.dc ?? 0;
+      const amp = params.amplitude ?? 1;
+      const fc = params.frequency ?? 25000;
+      const fm = params.modFrequency ?? 1000;
+      const m = params.modIndex ?? 0.6;
+      const td = params.delay ?? 0;
+      if (t < td) return dc;
+      const dt = t - td;
+      return dc + amp * (1 + m * Math.sin(2 * Math.PI * fm * dt)) * Math.sin(2 * Math.PI * fc * dt);
+    }
   }
 }
 

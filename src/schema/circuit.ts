@@ -14,7 +14,7 @@ export const GridPlacementSchema = z.object({
   flip: z.boolean().optional(),
 });
 
-export const WaveformTypeSchema = z.enum(['dc', 'sine', 'step', 'pulse', 'pwm']);
+export const WaveformTypeSchema = z.enum(['dc', 'sine', 'step', 'pulse', 'pwm', 'am']);
 
 export const SourceParamsSchema = z.object({
   waveform: WaveformTypeSchema,
@@ -22,6 +22,8 @@ export const SourceParamsSchema = z.object({
   amplitude: z.number().finite().optional(),
   frequency: z.number().finite().positive().optional(),
   phase: z.number().finite().optional(),
+  modFrequency: z.number().finite().positive().optional(),
+  modIndex: z.number().finite().min(0).max(1).optional(),
   vLow: z.number().finite().optional(),
   vHigh: z.number().finite().optional(),
   delay: z.number().finite().nonnegative().optional(),

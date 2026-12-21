@@ -1,0 +1,257 @@
+{
+  "id": "am-radio-receiver",
+  "title": "Simplest AM Radio Receiver",
+  "category": "Passive & Transients",
+  "difficulty": "Intermediate",
+  "tags": ["am-radio", "lc-tank", "resonance", "envelope-detector", "diode", "audio-amp", "horowitz-hill"],
+  "source": {
+    "book": "Horowitz & Hill — The Art of Electronics (3rd Ed.)",
+    "chapter": "Chapter 1: Foundations",
+    "figure": "Fig. 1.114 (The simplest AM receiver)",
+    "notes": "Textbook shows symbolic C1, L, D, R1, C2, audio amplifier, and speaker. Carrier/audio frequencies are scaled to 25 kHz / 1 kHz (25:1 ratio) so both the RF carrier envelope and demodulated audio render cleanly in real time."
+  },
+  "summary": "A parallel LC tank (L || C1) selects the desired 25 kHz AM station from the antenna while rejecting off-frequency signals. Diode D rectifies the modulated RF carrier and R1·C2 smooths it into the 1 kHz audio envelope at Y, which a 4× non-inverting audio amplifier boosts to drive the 8 Ω speaker.",
+  "takeaways": [
+    "At resonance f₀ = 1/(2π√(L·C1)) = 25 kHz, the parallel LC tank presents high impedance so the desired station builds strong voltage at X while off-station frequencies are shorted to ground.",
+    "The envelope detector time constant R1·C2 = 150 µs sits cleanly between the RF carrier period (40 µs) and the audio period (1 ms): too small leaks carrier ripple, too large clips steep audio troughs.",
+    "Because the detector diode only conducts near carrier peaks, a low-drop detector diode (Schottky/germanium) maximizes sensitivity on weak radio signals."
+  ],
+  "simulation": {
+    "duration": 0.0022,
+    "dt": 0.000001,
+    "outputPoints": 1000,
+    "initialCondition": "zero",
+    "defaultSpeed": 0.5,
+    "voltageRange": [-3, 9]
+  },
+  "components": [
+    {
+      "id": "v_ant",
+      "type": "voltage_source",
+      "label": "Antenna",
+      "grid": { "x": 1, "y": 7, "rotation": 90 },
+      "params": {
+        "waveform": "am",
+        "amplitude": 4.0,
+        "frequency": 25000,
+        "modFrequency": 1000,
+        "modIndex": 0.6
+      }
+    },
+    {
+      "id": "r_ant",
+      "type": "resistor",
+      "label": "R_ant",
+      "grid": { "x": 3, "y": 5, "rotation": 0 },
+      "params": { "resistance": 10000 }
+    },
+    {
+      "id": "c1",
+      "type": "capacitor",
+      "label": "C1",
+      "grid": { "x": 5, "y": 7, "rotation": 90 },
+      "params": { "capacitance": 1.013e-8, "initialVoltage": 0 }
+    },
+    {
+      "id": "l1",
+      "type": "inductor",
+      "label": "L",
+      "grid": { "x": 8, "y": 7, "rotation": 90 },
+      "params": { "inductance": 0.004, "rSeries": 20, "initialCurrent": 0 }
+    },
+    {
+      "id": "d1",
+      "type": "diode",
+      "label": "D",
+      "grid": { "x": 10, "y": 5, "rotation": 0 },
+      "params": { "is": 1e-7, "n": 1.05, "rs": 1.0 }
+    },
+    {
+      "id": "r1",
+      "type": "resistor",
+      "label": "R1",
+      "grid": { "x": 12, "y": 7, "rotation": 90 },
+      "params": { "resistance": 22000 }
+    },
+    {
+      "id": "c2",
+      "type": "capacitor",
+      "label": "C2",
+      "grid": { "x": 15, "y": 7, "rotation": 90 },
+      "params": { "capacitance": 6.8e-9, "initialVoltage": 0 }
+    },
+    {
+      "id": "u1",
+      "type": "opamp",
+      "label": "Audio Amp",
+      "grid": { "x": 19, "y": 4, "rotation": 0 },
+      "params": {
+        "gain": 10000,
+        "vcc": 12,
+        "vee": -12,
+        "rIn": 100000000,
+        "rOut": 1
+      }
+    },
+    {
+      "id": "rf",
+      "type": "resistor",
+      "label": "R_f",
+      "grid": { "x": 19, "y": 1, "rotation": 0 },
+      "params": { "resistance": 30000 }
+    },
+    {
+      "id": "rg",
+      "type": "resistor",
+      "label": "R_g",
+      "grid": { "x": 15, "y": 1, "rotation": 0 },
+      "params": { "resistance": 10000 }
+    },
+    {
+      "id": "r_spk",
+      "type": "resistor",
+      "label": "Speaker",
+      "grid": { "x": 23, "y": 7, "rotation": 90 },
+      "params": { "resistance": 8 }
+    },
+    {
+      "id": "g1",
+      "type": "ground",
+      "label": "GND",
+      "grid": { "x": 1, "y": 10, "rotation": 0 },
+      "params": {}
+    },
+    {
+      "id": "g2",
+      "type": "ground",
+      "label": "GND",
+      "grid": { "x": 14, "y": 2, "rotation": 0 },
+      "params": {}
+    }
+  ],
+  "wires": [
+    { "id": "w_ant_r", "points": [[1, 6], [1, 5], [2, 5]] },
+    { "id": "w_x_bus", "points": [[4, 5], [9, 5]] },
+    { "id": "w_c1_top", "points": [[5, 5], [5, 6]] },
+    { "id": "w_l1_top", "points": [[8, 5], [8, 6]] },
+    { "id": "w_y_bus", "points": [[11, 5], [17, 5]] },
+    { "id": "w_r1_top", "points": [[12, 5], [12, 6]] },
+    { "id": "w_c2_top", "points": [[15, 5], [15, 6]] },
+    { "id": "w_fb_in", "points": [[17, 3], [17, 1], [18, 1]] },
+    { "id": "w_rg_in", "points": [[16, 1], [17, 1]] },
+    { "id": "w_rg_gnd", "points": [[14, 1], [14, 2]] },
+    { "id": "w_fb_out", "points": [[20, 1], [21, 1], [21, 4]] },
+    { "id": "w_spk_top", "points": [[21, 4], [23, 4], [23, 6]] },
+    { "id": "w_gnd_bus", "points": [[1, 8], [1, 9], [23, 9], [23, 8]] },
+    { "id": "w_c1_gnd", "points": [[5, 8], [5, 9]] },
+    { "id": "w_l1_gnd", "points": [[8, 8], [8, 9]] },
+    { "id": "w_r1_gnd", "points": [[12, 8], [12, 9]] },
+    { "id": "w_c2_gnd", "points": [[15, 8], [15, 9]] },
+    { "id": "w_gnd_sym", "points": [[1, 9], [1, 10]] }
+  ],
+  "netLabels": [
+    { "id": "nl_x", "name": "X", "x": 6, "y": 5 },
+    { "id": "nl_y", "name": "Y", "x": 13, "y": 5 },
+    { "id": "nl_vspk", "name": "V_spk", "x": 23, "y": 4 }
+  ],
+  "controls": [
+    {
+      "id": "ctrl_c1",
+      "label": "Tuning Capacitor C1",
+      "componentId": "c1",
+      "param": "capacitance",
+      "kind": "slider",
+      "min": 3e-9,
+      "max": 3e-8,
+      "step": 1e-10,
+      "scale": "log",
+      "unit": "F"
+    },
+    {
+      "id": "ctrl_c2",
+      "label": "Filter Capacitor C2",
+      "componentId": "c2",
+      "param": "capacitance",
+      "kind": "slider",
+      "min": 5e-10,
+      "max": 5e-8,
+      "step": 5e-10,
+      "scale": "log",
+      "unit": "F"
+    },
+    {
+      "id": "ctrl_m",
+      "label": "Modulation Depth m",
+      "componentId": "v_ant",
+      "param": "modIndex",
+      "kind": "slider",
+      "min": 0.1,
+      "max": 0.9,
+      "step": 0.05,
+      "scale": "linear"
+    }
+  ],
+  "presets": [
+    {
+      "id": "tuned",
+      "label": "Tuned to Station (25 kHz)",
+      "description": "Default: C1 = 10.13 nF tunes L || C1 directly to 25 kHz resonance; C2 = 6.8 nF smoothly tracks the 1 kHz audio envelope.",
+      "overrides": {
+        "c1": { "capacitance": 1.013e-8 },
+        "c2": { "capacitance": 6.8e-9 },
+        "v_ant": { "modIndex": 0.6 }
+      }
+    },
+    {
+      "id": "detuned",
+      "label": "Detuned (Off-Station)",
+      "description": "Setting C1 = 30 nF shifts tank resonance down to ~14.5 kHz, rejecting the 25 kHz station so the speaker goes nearly silent.",
+      "overrides": {
+        "c1": { "capacitance": 3e-8 },
+        "c2": { "capacitance": 6.8e-9 },
+        "v_ant": { "modIndex": 0.6 }
+      }
+    },
+    {
+      "id": "under-filtered",
+      "label": "Under-Filtered (Carrier Ripple)",
+      "description": "Shrinking C2 to 500 pF shortens R1·C2 to 11 µs (< 40 µs carrier period), letting 25 kHz RF ripple bleed into Y and the speaker.",
+      "overrides": {
+        "c1": { "capacitance": 1.013e-8 },
+        "c2": { "capacitance": 5e-10 },
+        "v_ant": { "modIndex": 0.6 }
+      }
+    }
+  ],
+  "events": [
+    {
+      "t": 0.00025,
+      "label": "Audio Peak #1",
+      "description": "Carrier reaches maximum amplitude (1 + m); diode D charges C2 to the envelope crest and Audio Amp drives peak power into the 8 Ω speaker.",
+      "focusComponentId": "d1"
+    },
+    {
+      "t": 0.00075,
+      "label": "Audio Trough",
+      "description": "Carrier dips to 1 − m; C2 discharges smoothly through R1 (τ = 150 µs) without diagonal clipping.",
+      "focusComponentId": "c2"
+    },
+    {
+      "t": 0.00125,
+      "label": "Steady-State Crest",
+      "description": "Tank L || C1 is fully settled at 25 kHz resonance; compare the high-frequency RF bursts at X with the clean 1 kHz audio wave at Y and V_spk.",
+      "focusComponentId": "c1"
+    },
+    {
+      "t": 0.00175,
+      "label": "Second Audio Trough",
+      "description": "Audio amplifier delivers 4× gain cleanly into the 8 Ω speaker load.",
+      "focusComponentId": "u1"
+    }
+  ],
+  "probes": [
+    { "id": "p_x", "label": "X (Tuned RF)", "color": "#38bdf8", "kind": "nodeVoltage", "target": "X" },
+    { "id": "p_y", "label": "Y (Envelope)", "color": "#10b981", "kind": "nodeVoltage", "target": "Y" },
+    { "id": "p_spk", "label": "V_spk (Audio Out)", "color": "#f59e0b", "kind": "nodeVoltage", "target": "V_spk" }
+  ]
+}

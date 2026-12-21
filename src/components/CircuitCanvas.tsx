@@ -67,6 +67,8 @@ function paramSubtitle(comp: ComponentSpec): string {
       if (comp.params.waveform === 'dc') return `${formatSI(comp.params.dc ?? 0, 'V', 2)} DC`;
       if (comp.params.waveform === 'sine')
         return `${formatSI(comp.params.amplitude ?? 1, 'V', 2)} @ ${formatSI(comp.params.frequency ?? 1000, 'Hz', 1)}`;
+      if (comp.params.waveform === 'am')
+        return `AM ${formatSI(comp.params.frequency ?? 25000, 'Hz', 1)}`;
       if (comp.params.waveform === 'pwm')
         return `PWM ${Math.round((comp.params.dutyCycle ?? 0.5) * 100)}%`;
       return comp.params.waveform.toUpperCase();
@@ -223,6 +225,20 @@ export function renderComponentSymbol(
                 strokeWidth={2.2}
                 strokeLinecap="round"
               />
+            ) : wType === 'am' ? (
+              <g fill="none" strokeLinecap="round" strokeLinejoin="round">
+                <path
+                  d="M-13,-3 Q0,-12 13,-3 M-13,3 Q0,12 13,3"
+                  stroke="#38bdf8"
+                  strokeWidth={1.1}
+                  opacity={0.55}
+                />
+                <polyline
+                  points="-12,0 -9,-4 -6,4 -3,-8 0,9 3,-8 6,4 9,-4 12,0"
+                  stroke="#38bdf8"
+                  strokeWidth={1.7}
+                />
+              </g>
             ) : wType === 'pulse' || wType === 'pwm' ? (
               <polyline
                 points="-11,6 -11,-6 -2,-6 -2,6 6,6 6,-6 11,-6"

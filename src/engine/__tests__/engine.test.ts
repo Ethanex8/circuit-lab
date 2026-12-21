@@ -4,6 +4,7 @@ import { extractNetlist } from '../netlist';
 import { coordKey, getComponentWorldPins } from '../pinGeometry';
 import { validateCircuit } from '../validate';
 import { resolveNetId, simulateCircuit } from '../solver';
+import { evaluateWaveform } from '../devices/sources';
 import type { CircuitSpec } from '../../schema/circuit';
 
 function baseMeta(id: string): Pick<
@@ -394,5 +395,28 @@ describe('analytical solver checks & KCL conservation', () => {
     const iR1 = trace.components.get('r1')!.pinCurrents[0][62];
     const iU1In = trace.components.get('u1')!.pinCurrents[0][62];
     expect(Math.abs(iC1 + iR1 + iU1In)).toBeLessThan(1e-7);
+  });
+
+  it('evaluates AM waveform envelope peaks and troughs accurately', () => {
+    const params = {
+      waveform: 'am' as const,
+      amplitude: 4,
+      frequency: 25000,
+      modFrequency: 1000,
+      modIndex: 0.6,
+    };
+    // At t = 0.25 ms: fm*t = 0.25 (mod sin = +1), fc*t = 6.25 (carrier sin = +1) -> +6.4 V
+    const peakVal = evaluateWaveform(params, 0.00025);
+    expect(peakVal).toBeCloseTo(6.4, 6);
+
+    // At t = 0.75 ms: fm*t = 0.75 (mod sin = -1), fc*t = 18.75 (carrier sin = -1) -> -1.6 V
+    const negTroughVal = evaluateWaveform(params, 0.00075);
+    expect(negTroughVal).toBeCloseTo(-1.6, 6);
+
+    // At t = 0.77 ms: fc*t = 19.25 (carrier sin = +1) -> positive trough envelope ~ +1.619 V
+    const posTroughVal = evaluateWaveform(params, 0.00077);
+    expect(posTroughVal).toBeCloseTo(4 * (1 + 0.6 * Math.sin(2 * Math.PI * 1000 * 0.00077)), 6);
+    expect(posTroughVal).toBeLessThan(1.65);
+    expect(posTroughVal).toBeGreaterThan(1.55);
   });
 });

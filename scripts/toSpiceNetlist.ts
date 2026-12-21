@@ -39,6 +39,17 @@ function spiceSourceValue(p: SourceParams): string {
           : p.pulseWidth ?? per * 0.5;
       return `PULSE(${fmt(vLow)} ${fmt(vHigh)} ${fmt(td)} ${fmt(tr)} ${fmt(tf)} ${fmt(pw)} ${fmt(per)})`;
     }
+    case 'am': {
+      const amp = p.amplitude ?? 1;
+      const fc = p.frequency ?? 25000;
+      const fm = p.modFrequency ?? 1000;
+      const m = p.modIndex ?? 0.6;
+      const td = p.delay ?? 0;
+      if (m <= 1e-6) {
+        return `SIN(${fmt(p.dc ?? 0)} ${fmt(amp)} ${fmt(fc)} ${fmt(td)})`;
+      }
+      return `AM(${fmt(amp * m)} ${fmt(1 / m)} ${fmt(fm)} ${fmt(fc)} ${fmt(td)})`;
+    }
   }
 }
 
